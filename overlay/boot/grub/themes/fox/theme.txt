@@ -1,0 +1,47 @@
+# Fox-Agentic-OS GRUB theme — evil-fox edition
+title-text: ""
+title-font: "Ubuntu Bold 24"
+title-color: "#ffb37a"
+desktop-image: "background.png"
+desktop-image-scale-method: "stretch"
+desktop-color: "#0a0a12"
+terminal-font: "Ubuntu Mono 15"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+message-font: "Ubuntu Medium 14"
+message-color: "#e8edf4"
+message-left: "10%"
+message-top: "94%"
+message-width: "80%"
+message-align: "center"
+
++ boot_menu {
+    left = 22%
+    top = 60%
+    width = 56%
+    height = 30%
+    item_font = "Ubuntu Regular 18"
+    item_color = "#cfd8e3"
+    item_height = 38
+    item_padding = 8
+    item_spacing = 10
+    selected_item_font = "Ubuntu Bold 18"
+    selected_item_color = "#ffffff"
+    selected_item_pixmap_style = "select_*.png"
+    icon_width = 0
+    icon_height = 0
+    scrollbar = false
+}
+
++ label {
+    left = 20%
+    top = 93%
+    width = 60%
+    align = "center"
+    font = "Ubuntu Bold 15"
+    color = "#ff9a4d"
+    text = "Fox-Agentic-OS 26.04 — evil-fox edition"
+}

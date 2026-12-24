@@ -154,6 +154,24 @@ PY
 map_rel "$CASPER/install-sources.yaml"
 chmod u+w "$ISO_ROOT/boot/grub/grub.cfg" "$ISO_ROOT/.disk/info" 2>/dev/null || true
 sed -i 's/Ubuntu 26.04/Fox-Agentic-OS 26.04/g; s/Ubuntu/Fox-Agentic-OS/g' "$ISO_ROOT/boot/grub/grub.cfg" 2>/dev/null || true
+# evil-fox GRUB gfxmenu theme on the live ISO + Plymouth watermark in the live initrd
+mkdir -p "$ISO_ROOT/boot/grub/themes"
+cp -a /overlay/usr/share/grub/themes/fox "$ISO_ROOT/boot/grub/themes/fox"
+python3 - "$ISO_ROOT/boot/grub/grub.cfg" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+gfx = ("insmod gfxterm\ninsmod png\n"
+       "set theme=$prefix/themes/fox/theme.txt\nexport theme\nterminal_output gfxterm\n")
+if "themes/fox/theme.txt" not in s:
+    s = s.replace("loadfont unicode\n", "loadfont unicode\n" + gfx, 1)
+    open(p, "w").write(s)
+print("grub.cfg: evil-fox gfxmenu enabled")
+PY
+python3 /fox-build/patch-initrd.py "$CASPER/initrd" "$WORK/initrd.patched" --allow-missing \
+  "usr/share/pixmaps/ubuntu-logo-text-dark.png=/overlay/usr/share/pixmaps/ubuntu-logo-text-dark.png" \
+  "usr/share/pixmaps/ubuntu-logo-text.png=/overlay/usr/share/pixmaps/ubuntu-logo-text.png" \
+  && mv "$WORK/initrd.patched" "$CASPER/initrd" && map_rel "$CASPER/initrd" || echo "WARN: initrd watermark patch failed (installed-system Plymouth still themed via rootfs)"
+find "$ISO_ROOT/boot/grub/themes/fox" -type f | while read -r f; do map_rel "$f"; done
 map_rel "$ISO_ROOT/boot/grub/grub.cfg"
 printf 'Fox-Agentic-OS 26.04.1 LTS amd64\n' > "$ISO_ROOT/.disk/info"; map_rel "$ISO_ROOT/.disk/info"
 ( cd "$ISO_ROOT" && rm -f md5sum.txt && find . -type f -print0 | xargs -0 md5sum > md5sum.txt 2>/dev/null || true )

@@ -15,6 +15,7 @@ so BIOS + UEFI boot the same as stock.
 | Layer | Contents |
 |---|---|
 | **Fox theme** | Procedural low-poly fox wallpaper (`assets/make-wallpaper.py`), icon set, dark Yaru via dconf defaults, Fox dock favorites, `Fox-Agentic-OS 26.04 LTS` branding in os-release / GRUB / MOTD, `/etc/fox-os-release` |
+| **Evil-fox boot logo** | GRUB gfxmenu theme with evil-fox artwork (`assets/make-evil-fox.py`) on the live ISO and installed system (`GRUB_THEME` via `/etc/default/grub.d/fox.cfg`), and Plymouth's Ubuntu watermark replaced in the rootfs layers **and** the live initrd (`build/boot-logo.sh` post-patches a built ISO; full builds include it via `build/inside-builder.sh`) |
 | **Agentic toolchain** | Docker Engine + Compose v2, Python 3.14 + pip/venv/pipx, Node 22 + npm, Rust 1.93, Go 1.26, git/gh, ripgrep/fd/bat/eza/fzf/zoxide, tmux, sqlite3, build-essential/clang/mold, OpenSSH server, JetBrains Mono/FiraCode |
 | **Agent CLIs** | OpenCode, Claude Code, Gemini CLI, Codex (installed at image-build time when network allows; `fox-setup --agents` retries) |
 | **Local LLMs** | Ollama installed at build time when possible (`fox-setup --ollama --pull-model qwen3:8b`) |
