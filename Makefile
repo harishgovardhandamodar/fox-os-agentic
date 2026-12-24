@@ -2,6 +2,10 @@
 ISO := Fox-Agentic-OS-26.04.1-desktop-amd64.iso
 
 iso:
+	./build/simple-iso.sh
+
+# Legacy baked-toolchain ISO (huge layers >4GiB — VirtualBox-unfriendly)
+iso-baked:
 	./build/build-iso.sh
 
 # Rebuild only the parts baked at image-build time is not incremental;
