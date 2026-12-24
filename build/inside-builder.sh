@@ -31,6 +31,10 @@ $LT dedup-size "$L_MIN" > "$WORK/dedup-stock-minimal"
 $LT dedup-size "$L_STD" > "$WORK/dedup-stock-standard"
 cp "$CASPER/minimal.size" "$WORK/minimal.size.stock" 2>/dev/null || echo 6506545152 > "$WORK/minimal.size.stock"
 cp "$CASPER/minimal.standard.size" "$WORK/minimal.standard.size.stock" 2>/dev/null || echo 3443830784 > "$WORK/minimal.standard.size.stock"
+cp "$CASPER/minimal.standard.en.size" "$WORK/A-stock-standard-en" 2>/dev/null || echo 58970112 > "$WORK/A-stock-standard-en"
+stat -c %s "$CASPER/minimal.squashfs" > "$WORK/B-stock-minimal" 2>/dev/null || echo 3432136704 > "$WORK/B-stock-minimal"
+stat -c %s "$CASPER/minimal.standard.squashfs" > "$WORK/B-stock-standard" 2>/dev/null || echo 590053376 > "$WORK/B-stock-standard"
+stat -c %s "$CASPER/minimal.standard.en.squashfs" > "$WORK/B-stock-standard-en" 2>/dev/null || echo 2973696 > "$WORK/B-stock-standard-en"
 echo "merged stock: $(du -sh "$MERGED_STOCK" | cut -f1)"
 mkdir -p "$MERGED_FOX"; cp -a "$MERGED_STOCK/." "$MERGED_FOX/"
 
@@ -130,26 +134,36 @@ for pair in "minimal:$L_MIN:$WORK/minimal.size.stock:$WORK/dedup-stock-minimal" 
   name="${pair%%:*}"; rest="${pair#*:}"; dir="${rest%%:*}"; rest="${rest#*:}"; stocksz="${rest%%:*}"; stockdd="${rest##*:}"
   new_size=$(( $(cat "$stocksz") + $($LT dedup-size "$dir") - $(cat "$stockdd") ))
   printf '%s' "$new_size" > "$CASPER/$name.size"; map_rel "$CASPER/$name.size"
-  if [ "$name" = minimal ]; then MIN_NEW="$new_size"; MIN_OLD="$(cat "$stocksz")"; fi
-  if [ "$name" = minimal.standard ]; then STD_NEW="$new_size"; STD_OLD="$(cat "$stocksz")"; fi
   $LT manifest "$dir/var/lib/dpkg/status" "$CASPER/$name.manifest.full"; map_rel "$CASPER/$name.manifest.full"
 done
-python3 - "$CASPER/install-sources.yaml" "$MIN_OLD" "$MIN_NEW" "$STD_OLD" "$STD_NEW" <<'PY'
+# install-sources.yaml sizes via the contribution formula (absolute values,
+# stock 26.04.1 constants): source sizes track .size deltas of their stack,
+# variation sizes track compressed-size deltas of their stack.
+A_MIN_NEW=$(cat "$CASPER/minimal.size"); A_STD_NEW=$(cat "$CASPER/minimal.standard.size")
+A_STDEN_NEW=$(cat "$CASPER/minimal.standard.en.size" 2>/dev/null || cat "$WORK/A-stock-standard-en")
+B_MIN_NEW=$(stat -c %s "$CASPER/minimal.squashfs"); B_STD_NEW=$(stat -c %s "$CASPER/minimal.standard.squashfs"); B_STDEN_NEW=$(stat -c %s "$CASPER/minimal.standard.en.squashfs")
+S_MIN_NEW=$A_MIN_NEW
+S_DESK_NEW=$(( 8270364672 + (A_MIN_NEW-$(cat "$WORK/minimal.size.stock")) + (A_STD_NEW-$(cat "$WORK/minimal.standard.size.stock")) + (A_STDEN_NEW-$(cat "$WORK/A-stock-standard-en")) ))
+VAR_MIN_NEW=$(( 3436847104 + (B_MIN_NEW-$(cat "$WORK/B-stock-minimal")) ))
+VAR_STD_NEW=$(( 4934475776 + (B_MIN_NEW-$(cat "$WORK/B-stock-minimal")) + (B_STD_NEW-$(cat "$WORK/B-stock-standard")) + (B_STDEN_NEW-$(cat "$WORK/B-stock-standard-en")) ))
+python3 - "$CASPER/install-sources.yaml" "$S_MIN_NEW" "$S_DESK_NEW" "$VAR_MIN_NEW" "$VAR_STD_NEW" <<'PY'
 import re, sys
-path = sys.argv[1]
-edges = {"minimal.squashfs": (int(sys.argv[2]), int(sys.argv[3])),
-         "minimal.standard.squashfs": (int(sys.argv[4]), int(sys.argv[5]))}
-out, cur_path = [], None
+path, s_min, s_desk, v_min, v_std = sys.argv[1], *map(int, sys.argv[2:6])
+out, src_path, var_path = [], None, None
 for line in open(path).read().splitlines():
-    m = re.match(r"^\s*path:\s*(\S+\.squashfs)\s*$", line)
-    if m: cur_path = m.group(1)
-    sm = re.match(r"^(\s*size:\s*)(\d+)\s*$", line)
-    if sm and cur_path in edges:
-        old, new = edges[cur_path]
-        line = sm.group(1) + str(int(int(sm.group(2)) * new / old))
+    m = re.match(r"^  path: (\S+\.squashfs)\s*$", line)
+    if m: src_path = m.group(1)
+    m = re.match(r"^      path: (\S+\.squashfs)\s*$", line)
+    if m: var_path = m.group(1)
+    if re.match(r"^  size: \d+\s*$", line):
+        if src_path == "minimal.squashfs": line = f"  size: {s_min}"
+        elif src_path == "minimal.standard.squashfs": line = f"  size: {s_desk}"
+    elif re.match(r"^      size: \d+\s*$", line):
+        if var_path in ("minimal.squashfs", "minimal.enhanced-secureboot.squashfs"): line = f"      size: {v_min}"
+        elif var_path in ("minimal.standard.squashfs", "minimal.standard.enhanced-secureboot.squashfs"): line = f"      size: {v_std}"
     out.append(line)
 open(path, "w").write("\n".join(out) + "\n")
-print("install-sources.yaml sizes rescaled from layer .size deltas")
+print("install-sources.yaml sizes patched (contribution formula)")
 PY
 map_rel "$CASPER/install-sources.yaml"
 chmod u+w "$ISO_ROOT/boot/grub/grub.cfg" "$ISO_ROOT/.disk/info" 2>/dev/null || true
