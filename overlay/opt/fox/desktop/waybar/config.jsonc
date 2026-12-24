@@ -1,0 +1,65 @@
+{
+    "layer": "top",
+    "position": "top",
+    "height": 38,
+    "spacing": 8,
+    "margin-top": 8,
+    "margin-left": 12,
+    "margin-right": 12,
+    "modules-left": ["custom/fox", "hyprland/workspaces", "hyprland/window"],
+    "modules-center": ["clock"],
+    "modules-right": ["custom/agents", "tray", "network", "pulseaudio", "battery"],
+
+    "custom/fox": {
+        "format": "🦊",
+        "tooltip": true,
+        "tooltip-format": "Fox menu",
+        "on-click": "fox-menu"
+    },
+    "hyprland/workspaces": {
+        "format": "{name}",
+        "on-click": "activate",
+        "sort-by-number": true
+    },
+    "hyprland/window": {
+        "format": "{title}",
+        "max-length": 42,
+        "separate-outputs": true
+    },
+    "clock": {
+        "format": "{:%H:%M  %a %d %b}",
+        "tooltip-format": "{:%A %d %B %Y}",
+        "on-click": "fox-menu"
+    },
+    "custom/agents": {
+        "format": "🤖",
+        "tooltip": true,
+        "tooltip-format": "Fox agents — launch / install / set default",
+        "on-click": "fox-agents-menu",
+        "on-click-right": "fox-den --mode agents"
+    },
+    "tray": {
+        "icon-size": 16,
+        "spacing": 6
+    },
+    "network": {
+        "format-wifi": "󰤨 {signalStrength}%",
+        "format-ethernet": "󰈈 wired",
+        "format-disconnected": "󰤭 off",
+        "tooltip-format": "{ifname} · {ipaddr}"
+    },
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "󰖁 muted",
+        "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+",
+        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
+    },
+    "battery": {
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-icons": ["󰁺", "󰁼", "󰁿", "󰂁", "󰂂", "󰁹"],
+        "states": { "warning": 30, "critical": 15 }
+    }
+}

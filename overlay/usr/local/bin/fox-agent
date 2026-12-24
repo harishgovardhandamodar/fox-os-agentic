@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# fox-agent — multi-harness agent manager (see fox-agent --help)
+exec python3 /opt/fox/fox-agent-cli/fox_agent_cli.py "$@"

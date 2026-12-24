@@ -1,0 +1,20 @@
+font=JetBrains Mono 11
+background-color=#13141ce6
+text-color=#c0caf5
+border-color=#ff8a3c
+border-size=1
+border-radius=12
+width=380
+padding=12
+margin=12
+group-by=app-name
+icons=true
+icon-path=/usr/share/icons/hicolor:/usr/share/pixmaps
+max-icon-size=32
+default-timeout=6000
+ignore-timeout=1
+layer=overlay
+
+[urgency=high]
+border-color=#ff5a48
+default-timeout=0

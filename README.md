@@ -62,6 +62,19 @@ fox-status               # versions, service health, containers, GPU
 Desktop launchers: **Fox Services**, **Fox-Dash**, **Fox Agent Evals**,
 **Fox Setup** in the dock — each starts its stack if it isn't running yet.
 
+**Fox Hyprland desktop** (look & feel): `fox-postinstall --hyprland` (part of a
+bare `fox-setup`) installs Hyprland with a fox theme modelled on the reference
+configuration — floating rounded Waybar pills, blur/gaps/animations, dark
+blue-charcoal + fox-orange palette, fox wallpaper lock screen (Hyprlock),
+Mako notifications, Fuzzel menu (`Super+Space`, `fox-menu`), Kitty/tmux/
+starship/lazygit/btop/fastfetch, screenshots/clipboard/history on
+`Super+Shift+S`/`Super+V`. Configs live in `/opt/fox/desktop/` and install to
+`~/.config/` (existing files kept); select **Fox Hyprland** at GDM (GNOME
+stays default). **`fox-agent`** manages the agentic harnesses (Claude Code,
+Codex, OpenCode, Gemini, Copilot, Qwen, Kilo, Crush, Cursor + local Ollama):
+`list|install|default|run|usage|models|skills`, with per-agent desktop
+launchers and an Agents Console mode in Fox Den.
+
 **Fox Den** is the GNOME desktop agentic interface (dock app, `Super+Shift+F`):
 a native GTK4/Adw window with specialist modes — **Stocks Analyst** (Yahoo
 quotes + news catalysts), **News Briefing** (RSS with sources), **X Feed

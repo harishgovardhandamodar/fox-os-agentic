@@ -1,0 +1,54 @@
+/* Fox-Agentic-OS bar — floating pills on transparent layer */
+* {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    min-height: 0;
+}
+
+window#waybar {
+    background: transparent;
+    color: #c0caf5;
+}
+
+#custom-fox,
+#workspaces,
+#window,
+#clock,
+#custom-agents,
+#tray,
+#network,
+#pulseaudio,
+#battery {
+    background: rgba(19, 20, 28, 0.86);
+    border: 1px solid rgba(255, 138, 60, 0.22);
+    border-radius: 12px;
+    padding: 4px 12px;
+    margin: 0 2px;
+}
+
+#custom-fox {
+    font-size: 16px;
+    padding: 2px 10px;
+    color: #ff8a3c;
+}
+#custom-fox:hover { background: rgba(255, 138, 60, 0.25); }
+
+#workspaces button {
+    color: #565f89;
+    padding: 0 6px;
+    border-radius: 8px;
+}
+#workspaces button.active {
+    background: #ff8a3c;
+    color: #13141c;
+    font-weight: bold;
+}
+#workspaces button:hover { color: #c0caf5; }
+
+#window { color: #a9b1d6; }
+#clock { color: #ff8a3c; font-weight: bold; }
+#custom-agents { padding: 2px 10px; }
+#custom-agents:hover { background: rgba(255, 138, 60, 0.25); }
+#battery.warning { color: #e0af68; }
+#battery.critical { color: #ff5a48; }
+#tray > .passive { -gtk-icon-effect: dim; }

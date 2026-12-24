@@ -6,7 +6,7 @@
 #
 #   fox-postinstall [--all] [--prepare] [--offline] [--dry-run]
 #                   [--stack all|fox-services|foxdash|agent-evals|none]
-#                   [--agents] [--ollama [--pull-model M]] [--toolchain]
+#                   [--agents] [--ollama [--pull-model M]] [--toolchain] [--hyprland]
 #                   [--no-toolchain] [--vscode] [--fox-den] [--evals-build]
 #                   [--src DIR]
 # With no flags: toolchain + sources + all stacks + agent CLIs + Ollama.
@@ -22,10 +22,11 @@ GIT_FOX_AGENT_EVALS="${GIT_FOX_AGENT_EVALS:-https://github.com/harishgovardhanda
 GIT_FOX_DASH="${GIT_FOX_DASH:-https://github.com/harishgovardhandamodar/FoxServicesSparkDash.git}"
 GIT_AI_AGENTS_PATTERNS="${GIT_AI_AGENTS_PATTERNS:-https://github.com/harishgovardhandamodar/AI-Agents-Patterns}"
 
-STACK=""; DO_TOOLCHAIN=0; DO_AGENTS=0; DO_OLLAMA=0; DO_VSCODE=0; DO_EVALBUILD=0; DO_FOXDEN=0; NO_TOOLCHAIN=0
+STACK=""; DO_TOOLCHAIN=0; DO_AGENTS=0; DO_OLLAMA=0; DO_VSCODE=0; DO_EVALBUILD=0; DO_FOXDEN=0; DO_HYPRLAND=0; NO_TOOLCHAIN=0
 PREPARE_ONLY=0; OFFLINE=0; DRY=0; PULL_MODEL=""; SRC_ARG=""
 while [ $# -gt 0 ]; do case "$1" in
-  --all) DO_AGENTS=1; DO_OLLAMA=1; STACK="all"; shift;;
+  --all) DO_AGENTS=1; DO_OLLAMA=1; DO_HYPRLAND=1; STACK="all"; shift;;
+  --hyprland) DO_HYPRLAND=1; [ -z "$STACK" ] && STACK="none"; shift;;
   --prepare) PREPARE_ONLY=1; shift;;
   --offline) OFFLINE=1; shift;;
   --dry-run) DRY=1; shift;;
@@ -42,8 +43,8 @@ while [ $# -gt 0 ]; do case "$1" in
   -h|--help) sed -n '2,15p' "$0"; exit 0;;
   *) echo "unknown arg: $1" >&2; exit 2;; esac; done
 # defaults for a bare `fox-postinstall`
-if [ "$PREPARE_ONLY" = 0 ] && [ -z "$STACK" ] && [ "$DO_AGENTS" = 0 ] && [ "$DO_OLLAMA" = 0 ]; then
-  STACK="all"; DO_AGENTS=1; DO_OLLAMA=1
+if [ "$PREPARE_ONLY" = 0 ] && [ -z "$STACK" ] && [ "$DO_AGENTS" = 0 ] && [ "$DO_OLLAMA" = 0 ] && [ "$DO_HYPRLAND" = 0 ]; then
+  STACK="all"; DO_AGENTS=1; DO_OLLAMA=1; DO_HYPRLAND=1
 fi
 [ "$OFFLINE" = 1 ] && DO_TOOLCHAIN=0
 log(){ echo "🦊 $*" | tee -a "$LOG_FILE"; }
@@ -95,7 +96,7 @@ prepare_sources(){
   mkdir -p "$FOX_ROOT/data/fox-services" "$FOX_ROOT/data/agent-evals" "$FOX_ROOT/data/foxdash-config" "$FOX_ROOT/workbook"
   # runtime files bundled in the ISO at /opt/fox (compose, fox-agent, fox-den, env example)
   if [ "$RUNTIME_SRC" != "$FOX_ROOT" ] && [ -d "$RUNTIME_SRC" ]; then
-    for item in fox-agent fox-den docker-compose.yml .env.example README-FOXOS.md; do
+    for item in fox-agent fox-den fox-agent-cli desktop skills docker-compose.yml .env.example README-FOXOS.md; do
       [ -e "$RUNTIME_SRC/$item" ] && { mkdir -p "$FOX_ROOT"; cp -a "$RUNTIME_SRC/$item" "$FOX_ROOT/$item" 2>/dev/null || warn "copy runtime $item failed"; }
     done
   fi
@@ -151,6 +152,42 @@ install_vscode(){
   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/code stable main" | $SUDO tee /etc/apt/sources.list.d/vscode.list >/dev/null
   root_run apt-get update -qq && root_run apt-get install -y code || warn "VS Code install failed (offline?)"
 }
+install_hyprland(){
+  log "Fox Hyprland desktop (packages + fox theme configs; GNOME stays the default session)"
+  if [ "$OFFLINE" = 1 ]; then warn "hyprland packages need network — skipping package install (configs still copied)"; else
+    root_run apt-get install -y --no-install-recommends hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk waybar mako-notifier hyprlock hypridle hyprpaper kitty foot tmux starship lazygit btop fastfetch gum fuzzel wofi cliphist grim slurp wl-clipboard brightnessctl playerctl python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 || warn "some hyprland packages failed (offline?)"
+    command -v mise >/dev/null || { curl -fsSL https://mise.run | sh || warn "mise install skipped/failed"; }
+  fi
+  local D="$FOX_ROOT/desktop" C="$HOME/.config"
+  copy_cfg(){ # $1=src under desktop/ $2=dest under ~/.config
+    if [ -e "$D/$1" ]; then
+      if [ "$DRY" = 1 ]; then echo "  DRY: copy $D/$1 -> $C/$2 (if missing)"
+      elif [ ! -e "$C/$2" ]; then mkdir -p "$(dirname "$C/$2")"; cp -a "$D/$1" "$C/$2" && log "  ✓ $C/$2"; else log "  ✓ $C/$2 (kept existing)"; fi
+    fi
+  }
+  [ -d "$D" ] || { warn "no desktop configs at $D — run --prepare first"; return; }
+  mkdir -p "$C/hypr" "$C/waybar" "$C/mako" "$C/fuzzel" "$C/kitty" "$C/tmux" "$C/lazygit" "$C/btop/themes" "$HOME/Pictures"
+  copy_cfg hypr/hyprland.conf hypr/hyprland.conf
+  copy_cfg hypr/hyprpaper.conf hypr/hyprpaper.conf
+  copy_cfg hypr/hyprlock.conf hypr/hyprlock.conf
+  copy_cfg hypr/hypridle.conf hypr/hypridle.conf
+  copy_cfg waybar/config.jsonc waybar/config.jsonc
+  copy_cfg waybar/style.css waybar/style.css
+  copy_cfg mako/config mako/config
+  copy_cfg fuzzel/fuzzel.ini fuzzel/fuzzel.ini
+  copy_cfg kitty/kitty.conf kitty/kitty.conf
+  copy_cfg tmux/tmux.conf tmux/tmux.conf
+  copy_cfg starship.toml starship.toml
+  copy_cfg lazygit/config.yml lazygit/config.yml
+  copy_cfg btop/btop.conf btop/btop.conf
+  copy_cfg btop/themes/fox.theme btop/themes/fox.theme
+  [ -f /usr/share/backgrounds/fox-os-default.jpg ] && cp -n /usr/share/backgrounds/fox-os-default.jpg "$HOME/Pictures/fox-wallpaper.jpg" 2>/dev/null || true
+  if [ "$DRY" = 1 ]; then echo "  DRY(r): write /usr/share/wayland-sessions/fox-hyprland.desktop"
+  else
+    printf '[Desktop Entry]\nName=Fox Hyprland\nComment=Fox-Agentic-OS Hyprland desktop (fox theme)\nExec=/usr/local/bin/fox-hyprland-session\nType=Application\nDesktopNames=Hyprland;Fox\n' | $SUDO tee /usr/share/wayland-sessions/fox-hyprland.desktop >/dev/null 2>&1 || warn "could not write wayland session file"
+  fi
+  log "  Hyprland ready: log out and pick 'Fox Hyprland' at the login screen"
+}
 start_stacks(){
   [ -n "$STACK" ] && [ "$STACK" != none ] || return
   case "$STACK" in all) SVC="fox-services foxdash agent-evals";; fox-services|foxdash|agent-evals) SVC="$STACK";; *) warn "unknown stack: $STACK"; return;; esac
@@ -168,13 +205,14 @@ start_stacks(){
 
 log "Fox-Agentic-OS post-install starting (stack=${STACK:-none} prepare=$PREPARE_ONLY offline=$OFFLINE dry=$DRY)"
 if [ "$PREPARE_ONLY" = 0 ] && [ "$OFFLINE" = 0 ] && [ "$NO_TOOLCHAIN" = 0 ]; then
-  if [ "$DO_TOOLCHAIN" = 1 ] || { [ -n "$STACK" ] && [ "$STACK" != none ]; } || [ "$DO_AGENTS" = 1 ] || [ "$DO_OLLAMA" = 1 ]; then
+  if [ "$DO_TOOLCHAIN" = 1 ] || { [ -n "$STACK" ] && [ "$STACK" != none ]; } || [ "$DO_AGENTS" = 1 ] || [ "$DO_OLLAMA" = 1 ] || [ "$DO_HYPRLAND" = 1 ]; then
     install_toolchain
   fi
 fi
 prepare_sources
 [ "$PREPARE_ONLY" = 1 ] && { log "prepare done. Full install: fox-setup (needs network once for toolchain/agents/ollama)"; exit 0; }
 [ "$DO_FOXDEN" = 1 ] && { log "Fox Den bindings (python3-gi/GTK4/Adw)"; root_run apt-get install -y python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 || warn "fox-den bindings install failed"; }
+[ "$DO_HYPRLAND" = 1 ] && install_hyprland
 start_stacks
 [ "$DO_AGENTS" = 1 ] && install_agents
 [ "$DO_OLLAMA" = 1 ] && install_ollama

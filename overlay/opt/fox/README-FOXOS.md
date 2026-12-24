@@ -59,6 +59,29 @@ Note on X: public X content is often login-walled. Fox Den tries public
 mirrors/RSS and says plainly when a feed is unavailable — it never invents
 posts.
 
+## Fox Hyprland desktop + `fox-agent` (agentic tools)
+
+`fox-postinstall --hyprland` (included in a bare `fox-setup`) installs a
+Hyprland session themed as Fox: floating rounded Waybar pills, blur/gaps/
+animations, fox-orange accent on dark blue-charcoal, fox wallpaper (also the
+lock screen), Mako notifications, Fuzzel menu (`Super+Space`), Kitty + tmux +
+starship + lazygit + btop (fox theme), Hypridle lock/DPMS. Configs ship in
+`/opt/fox/desktop/` and copy to `~/.config/` on install (existing files are
+kept). Pick **Fox Hyprland** at the login screen; GNOME remains the default.
+
+`fox-agent` is the multi-harness front door (Claude Code, Codex, OpenCode,
+Gemini, Copilot, Qwen, Kilo, Crush, Cursor… plus local Ollama models):
+
+    fox-agent list                 installed? default?
+    fox-agent install claude codex # + desktop launcher each
+    fox-agent default opencode     # Super+Shift+Ctrl+A in Hyprland launches it
+    fox-agent run "Review this project"
+    fox-agent usage                # token usage via Fox Services
+    fox-agent models               # local/LAN backends + models
+    fox-agent skills --link        # stocks/news/research/study skills → agent dirs
+
+Fox Den gained an **Agents Console** mode with the same guidance in-chat.
+
 ## Fox — built-in local agent (`fox-chat`)
 
 `fox-chat` (dock: **Fox Assistant**) is a stdlib-only chat/agent that talks

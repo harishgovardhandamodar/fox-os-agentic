@@ -75,6 +75,10 @@ MODES = {
              "system": DEFAULT_SYSTEM + " You are in STUDENT TUTOR mode (school senior years / university / exam prep). Teach properly: intuition first, then definitions/formulas, a worked example, common pitfalls, and practice questions (let the student attempt before revealing answers). Offer flashcards and spaced study plans when useful, and cite authoritative web/arxiv sources when making factual claims.",
              "allow_shell": True,
              "chips": ["Teach me Bayes' theorem with an example", "Make flashcards: laws of thermodynamics", "7-day exam plan for databases"]},
+    "agents": {"title": "Agents Console", "icon": "🤖", "blurb": "Pick, install and run coding agents (fox-agent)",
+             "system": DEFAULT_SYSTEM + " You are in AGENTS mode: help the user choose and run coding-agent CLIs on this Fox-Agentic-OS machine. The `fox-agent` command manages them: `fox-agent list`, `fox-agent install <name>` (claude, codex, opencode, gemini, copilot, qwen, kilo, crush, cursor), `fox-agent default <name>`, `fox-agent run`, `fox-agent usage`, `fox-agent models`. Use the shell tool (when allowed) to run these, or guide the user step by step. Explain trade-offs briefly (subscription vs local Ollama/vLLM models) and never invent installed agents — check with fox-agent list first.",
+             "allow_shell": True,
+             "chips": ["Which agents are installed? (fox-agent list)", "Install Claude Code", "Which local models can I run?"]},
 }
 
 def tools_for(allowed=None):
