@@ -83,8 +83,10 @@ xorriso -indev "$ISO" -outdev "$OUT" -boot_image any replay \
 echo "--- xorriso verify ---"
 xorriso -indev "$OUT" -toc 2>&1 | grep -E 'El Torito|Volume id' || true
 sha256sum "$OUT" | tee "$OUT.sha256"
-unsquashfs -l "$CASPER/minimal.standard.squashfs" 2>/dev/null | grep -q "squashfs-root/opt/fox/docker-compose.yml" \
-  && unsquashfs -l "$CASPER/minimal.squashfs" 2>/dev/null | grep -q "squashfs-root/usr/local/bin/fox-setup" \
+unsquashfs -l "$CASPER/minimal.standard.squashfs" > "$WORK/std.list" 2>/dev/null
+unsquashfs -l "$CASPER/minimal.squashfs" > "$WORK/min.list" 2>/dev/null
+grep -q "squashfs-root/opt/fox/docker-compose.yml" "$WORK/std.list" \
+  && grep -q "squashfs-root/usr/local/bin/fox-setup" "$WORK/min.list" \
   && echo "layer spot-check: OK (/opt/fox + fox-setup present)" \
   || { echo "layer spot-check FAILED" >&2; exit 1; }
 ls -lh "$OUT"

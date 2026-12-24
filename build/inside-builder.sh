@@ -93,7 +93,15 @@ if [ -s "$WORK/deletions.list" ]; then
 fi
 mkdir -p "$WORK/delta-stage"
 rsync -a --files-from="$WORK/delta.list" "$MERGED_FOX/" "$WORK/delta-stage/" 2>/dev/null || true
-for L in "$L_MIN" "$L_STD"; do $LT apply-layer "$WORK/delta-stage" "$L"; done
+# Full delta goes in the common minimal layer (present in every install
+# stack); the standard layer only gets delta entries for paths that already
+# exist in stock standard (upgrades/overrides) — net-new files arrive via
+# minimal underneath, so nothing is duplicated across layers.
+$LT apply-layer "$WORK/delta-stage" "$L_MIN"
+$LT filter-existing "$WORK/delta.list" "$L_STD" "$WORK/delta-standard.list"
+mkdir -p "$WORK/delta-stage-standard"
+rsync -a --files-from="$WORK/delta-standard.list" "$MERGED_FOX/" "$WORK/delta-stage-standard/" 2>/dev/null || true
+$LT apply-layer "$WORK/delta-stage-standard" "$L_STD"
 FOX_STATUS="$MERGED_FOX/var/lib/dpkg/status"
 [ -f "$FOX_STATUS" ] || FOX_STATUS="$WORK/stock-merged.status"
 for L in "$L_MIN" "$L_STD"; do

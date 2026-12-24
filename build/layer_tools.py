@@ -181,6 +181,12 @@ def main():
         print(dedup_size(Path(sys.argv[2])))
     elif cmd == "apply-layer":
         apply_layer(Path(sys.argv[2]), Path(sys.argv[3])); print("applied", sys.argv[2], "->", sys.argv[3])
+    elif cmd == "filter-existing":
+        # filter-existing LIST ROOT OUTFILE: keep list entries that exist under ROOT
+        root = Path(sys.argv[3]); lines = Path(sys.argv[2]).read_text().splitlines()
+        kept = [ln for ln in lines if ln and os.path.lexists(root / ln)]
+        Path(sys.argv[4]).write_text("\n".join(kept) + ("\n" if kept else ""))
+        print(f"filter-existing: kept {len(kept)}/{len(lines)}")
     else:
         sys.exit(f"unknown subcommand {cmd}")
 
