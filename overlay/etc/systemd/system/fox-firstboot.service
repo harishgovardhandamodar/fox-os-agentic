@@ -1,0 +1,13 @@
+[Unit]
+Description=Fox-Agentic-OS first-boot workstation preparation
+After=local-fs.target
+ConditionPathExists=!/var/lib/fox-os/firstboot.done
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/fox-firstboot
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

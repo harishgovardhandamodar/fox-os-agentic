@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Fox-Dash
+GenericName=DGX Spark Fleet Dashboard
+Comment=Multi-Spark GPU/LLM fleet monitoring dashboard (port 5555)
+Exec=/usr/local/bin/fox-launch foxdash
+Icon=fox-os
+Terminal=false
+Categories=Network;Monitor;Utility;
+Keywords=fox;spark;nvidia;gpu;dashboard;
+StartupWMClass=foxdash

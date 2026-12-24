@@ -1,0 +1,17 @@
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/fox-os-default.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/fox-os-default.jpg'
+picture-options='zoom'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/fox-os-default.jpg'
+lock-enabled=false
+
+[org/gnome/desktop/interface]
+gtk-theme='Yaru-dark'
+color-scheme='prefer-dark'
+icon-theme='Yaru'
+cursor-size=24
+
+[org/gnome/shell]
+favorite-apps=['firefox.desktop', 'org.gnome.Ptyxis.desktop', 'fox-chat.desktop', 'fox-services.desktop', 'agent-evals.desktop', 'foxdash.desktop', 'org.gnome.Nautilus.desktop']

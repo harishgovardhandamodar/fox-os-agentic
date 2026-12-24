@@ -1,0 +1,19 @@
+# Build products / large files (never commit)
+cache/
+work/
+*.iso
+*.iso.sha256
+*.squashfs
+*.img
+*.qcow2
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Secrets / local state
+.env
+*.log
+.DS_Store
+graft/
+.trail/cache/

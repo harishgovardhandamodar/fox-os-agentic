@@ -1,0 +1,107 @@
+# 🦊 Fox-Agentic-OS 26.04 — Agentic Workstation Edition
+
+An Ubuntu **26.04.1 LTS** (Resolute Raccoon) desktop image, remastered for
+agentic workflows: full dev/agentic toolchain baked in, Fox theming, and the
+three Fox stacks preinstalled under `/opt/fox` — ready to build and launch
+with one command after install.
+
+Base image: official `ubuntu-26.04.1-desktop-amd64.iso` (checksum-verified
+against `SHA256SUMS`). Kernel, installer (casper/Ubiquity successor) and
+boot entries are preserved; the repack uses `xorriso -boot_image any replay`
+so BIOS + UEFI boot the same as stock.
+
+## What's inside
+
+| Layer | Contents |
+|---|---|
+| **Fox theme** | Procedural low-poly fox wallpaper (`assets/make-wallpaper.py`), icon set, dark Yaru via dconf defaults, Fox dock favorites, `Fox-Agentic-OS 26.04 LTS` branding in os-release / GRUB / MOTD, `/etc/fox-os-release` |
+| **Agentic toolchain** | Docker Engine + Compose v2, Python 3.14 + pip/venv/pipx, Node 22 + npm, Rust 1.93, Go 1.26, git/gh, ripgrep/fd/bat/eza/fzf/zoxide, tmux, sqlite3, build-essential/clang/mold, OpenSSH server, JetBrains Mono/FiraCode |
+| **Agent CLIs** | OpenCode, Claude Code, Gemini CLI, Codex (installed at image-build time when network allows; `fox-setup --agents` retries) |
+| **Local LLMs** | Ollama installed at build time when possible (`fox-setup --ollama --pull-model qwen3:8b`) |
+| **Fox stacks** (`/opt/fox`) | `fox-services` (:8210), `FoxServicesSparkDash` / Fox-Dash (:5555, native `npm ci` deps baked, plus a `spark` compose profile for DGX host metrics), `Fox-Agent-Evals` (:5176 + `agent-eval` CLI, cargo registry cache baked), `AI-Agents-Patterns/data` catalog. **No `.env`, secrets, `target/`, `node_modules/` or host data are shipped** — the build script asserts this. |
+
+First boot (`fox-firstboot.service`, once): adds users to the `docker`
+group, symlinks the stacks into `~/WorkBook` and `~/`, creates `/opt/fox/.env`
+from the example and the persistent `data/` dirs.
+
+## Build
+
+```bash
+make iso            # full build (docker required; qemu-amd64 auto-registered on arm64 hosts)
+make iso-fast       # --skip-chroot: no toolchain bake-in (fox-setup installs everything later)
+make check          # syntax-check the scripts + compose file
+```
+
+Or directly: `./build/build-iso.sh [--skip-download] [--skip-chroot] [--out FILE]`
+
+Host needs: `xorriso`, `squashfs-tools`, `rsync`, `curl`, Docker.
+No sudo on the host: the amd64 chroot runs inside a privileged
+`ubuntu:26.04` container (`--platform linux/amd64`; on arm64 it uses the
+qemu binfmt emulation). Emulated apt installs are the slow step (~10–30 min);
+re-runs re-download the base ISO from cache only if missing.
+
+Sibling sources are picked up from `../fox-services`, `../Fox-Agent-Evals`,
+`../FoxServicesSparkDash` (override with `FOX_SERVICES`, `FOX_EVALS`,
+`FOX_DASH`, `FOX_CATALOG` env vars).
+
+Output: `Fox-Agentic-OS-26.04.1-desktop-amd64.iso` (+ `.sha256`).
+
+## Use
+
+Write it like any Ubuntu ISO (`dd`/`balenaEtcher`/Ventoy), boot, try or
+install. After install (and on the live session):
+
+```bash
+fox-setup                # build + start all three stacks
+fox-setup --all          # + agent CLIs        fox-setup --ollama
+fox-setup --stack foxdash
+fox-status               # versions, service health, containers, GPU
+```
+
+Desktop launchers: **Fox Services**, **Fox-Dash**, **Fox Agent Evals**,
+**Fox Setup** in the dock — each starts its stack if it isn't running yet.
+
+**Fox Assistant (`fox-chat`)** is also baked in: a local chat/agent
+(stdlib-only Python, sources in `/opt/fox/fox-agent/`) that auto-discovers
+a model backend — Fox Services gateway (`:8210/api/ollama-proxy`, where its
+usage is logged as service `fox-agent`), direct Ollama (`:11434`), vLLM
+(`:8000/v1`), LM Studio, llama.cpp, or LAN hosts via `FOX_AGENT_HOSTS` /
+`~/.config/fox-agent/config.json`. It streams answers and can call tools
+(`shell` confirmed first, `read_file`, `list_dir`, `web_get`).
+`fox-chat --probe` lists reachable backends/models; `fox-chat --once "…"`
+works non-interactively for scripts.
+
+State to back up: `/opt/fox/data`, `/opt/fox/.env`, `~/WorkBook`.
+Set a long `OPERATOR_TOKEN` in `/opt/fox/.env` before exposing the Evals
+dashboard beyond your LAN/Tailnet.
+
+## Layout of this repo
+
+```
+build/build-iso.sh          host orchestrator (8 steps, resumable-ish)
+build/customize-in-chroot.sh  runs inside the amd64 rootfs: apt + CLIs + caches
+overlay/                      files copied verbatim into the rootfs
+  usr/local/bin/fox-setup|fox-status|fox-launch|fox-firstboot
+  opt/fox/docker-compose.yml  Fox-Agentic-OS wiring for the three stacks
+  etc/                        fox-os-release, motd, dconf defaults, systemd unit
+assets/make-wallpaper.py      procedural wallpaper + icon (PIL)
+cache/ work/                  downloaded ISO / extraction trees (gitignored-ish)
+```
+
+## Honest limitations
+
+- **amd64 only** — Ubuntu publishes no generic arm64 desktop ISO; DGX Spark
+  (arm64) users should build the stacks with the same compose files on
+  Ubuntu ARM instead of booting this ISO.
+- Packages installed in the chroot live in the squashfs but not in the
+  ISO's `pool/`; the casper installer copies the rootfs verbatim, so they
+  are present after install. Adding offline pool debs is a follow-up.
+- The `agent-eval` binaries are not prebuilt for amd64 (the sibling
+  `target/` in the source tree is arm64 and is excluded);
+  `fox-setup --evals-build` compiles natively on the installed machine
+  (the crates registry cache is baked in to speed this up).
+- Build-time network extras (agent CLIs, Ollama, npm/cargo fetches) are
+  best-effort with a warning, never fatal — `fox-setup` retries them.
+- NVIDIA drivers are not baked in (they're hardware-specific); install per
+  hand (`ubuntu-drivers autoinstall`) for GPU/ollama acceleration on
+  NVIDIA machines.

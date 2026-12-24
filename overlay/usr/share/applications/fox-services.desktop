@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Services
+GenericName=Fox Cerebral Gateway
+Comment=LLM usage gateway, Docker/Ollama monitor, queue stats (port 8210)
+Exec=/usr/local/bin/fox-launch fox-services
+Icon=fox-os
+Terminal=false
+Categories=Network;Utility;
+Keywords=fox;llm;ollama;gateway;docker;
+StartupWMClass=fox-services

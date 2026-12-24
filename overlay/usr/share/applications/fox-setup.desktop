@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Setup
+GenericName=Agentic Workstation Setup
+Comment=Build/start the Fox stacks (Fox Services, Fox-Dash, Agent Evals) and install agent CLIs
+Exec=/usr/local/bin/fox-setup --all
+Icon=fox-os
+Terminal=true
+Categories=System;Development;
+Keywords=fox;setup;agents;docker;ollama;

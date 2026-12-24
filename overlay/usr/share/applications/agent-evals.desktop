@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Agent Evals
+GenericName=Agent Evaluation Dashboard
+Comment=Deterministic agent security/privacy/alignment evaluations (port 5176)
+Exec=/usr/local/bin/fox-launch agent-evals
+Icon=fox-os
+Terminal=false
+Categories=Development;Utility;
+Keywords=fox;agents;evals;safety;security;
+StartupWMClass=agent-evals

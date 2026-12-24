@@ -1,0 +1,110 @@
+# Fox-Agentic-OS — the three Fox stacks, adapted for a clean installed system.
+# (Upstream compose files remain in each app dir for development; this one
+#  drops host-specific mounts like /home/fox WorkBook, Tailscale socks and
+#  intel-rapl paths that break on a fresh machine.)
+# Start all:   fox-setup            (or: docker compose -f /opt/fox/docker-compose.yml up -d --build)
+# Logs:        docker compose -f /opt/fox/docker-compose.yml logs -f fox-services
+name: fox-os
+
+services:
+  fox-services:
+    build: ./fox-services
+    image: fox-services:foxos
+    container_name: fox-services
+    hostname: fox-services
+    restart: unless-stopped
+    ports:
+      - "8210:8210"
+      - "8215:8215/udp"
+    environment:
+      WORKBOOK_ROOT: /workbook
+      OLLAMA_URL: http://host.docker.internal:11434
+      HIVE_URL: ""
+      VLLM_URL: ${VLLM_URL:-http://host.docker.internal:8000}
+      HIVE_ROUTER_URL: ${HIVE_ROUTER_URL:-http://host.docker.internal:8888}
+      FOX_SERVICES_DB: /app/data/fox_services.db
+      FOX_POWER_DB: /app/data/power.db
+      FOX_FOXDASH_URL: http://host.docker.internal:5555
+      FOX_MESH_ENABLED: "1"
+      FOX_MESH_NAME: ${FOX_MESH_NAME:-fox-services}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${FOX_WORKBOOK:-./workbook}:/workbook:ro
+      - ./data/fox-services:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8210/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  foxdash:
+    build: ./FoxServicesSparkDash
+    image: foxdash:foxos
+    container_name: Fox-Dash
+    restart: unless-stopped
+    ports:
+      - "5555:5555"
+    environment:
+      BIND_HOST: "0.0.0.0"
+      PORT: "5555"
+      NODE_ENV: production
+      HOST_PROC_PATH: /host/proc
+      HOST_SYS_PATH: /host/sys
+    volumes:
+      - ./data/foxdash-config:/app/config
+    profiles: ["dashboard"]
+
+  # DGX Spark host-metrics edition (needs NVIDIA + host /proc /sys):
+  #   docker compose --profile spark up -d foxdash-spark
+  foxdash-spark:
+    build: ./FoxServicesSparkDash
+    image: foxdash:foxos
+    container_name: Fox-Dash-Spark
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    pid: host
+    environment:
+      BIND_HOST: ${FOXDASH_BIND_HOST:-127.0.0.1}
+      PORT: "5555"
+      NODE_ENV: production
+      HOST_PROC_PATH: /host/proc
+      HOST_SYS_PATH: /host/sys
+      HOST_ROOT_PATH: /host/root
+    volumes:
+      - ./data/foxdash-config:/app/config
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    profiles: ["spark"]
+
+  agent-evals:
+    build: ./Fox-Agent-Evals
+    image: agent-eval-dashboard:foxos
+    container_name: agent-eval-dashboard
+    restart: unless-stopped
+    ports:
+      - "5176:8080"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      AGENT_STORE: /data/agents.json
+      OPERATOR_TOKEN: ${OPERATOR_TOKEN:-}
+      FOXDASH_URL: http://host.docker.internal:5555
+      FOX_LLM_URL: http://host.docker.internal:8210
+      AGENT_EVAL_CATALOG_DIR: /AI-Agents-Patterns/data
+      CONSUMPTION_STORE: /data/consumption.jsonl
+      EXPERIMENT_LEDGER: /data/experiments.jsonl
+    volumes:
+      - ./data/agent-evals:/data
+      - ./AI-Agents-Patterns/data:/AI-Agents-Patterns/data:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

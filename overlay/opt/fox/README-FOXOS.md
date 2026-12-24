@@ -1,0 +1,51 @@
+# Fox-Agentic-OS — what's in /opt/fox
+
+Fox-Agentic-OS is Ubuntu 26.04 LTS (desktop, amd64) remastered with an agentic
+workstation layer. Everything below is preinstalled; nothing needs a
+re-download of the OS itself.
+
+| Path | What it is | Run it |
+|---|---|---|
+| `fox-services/` | Fox Cerebral Gateway — Docker/Ollama monitors, LLM usage queue, OpenShell broker (:8210) | `fox-launch fox-services` or `fox-setup --stack fox-services` |
+| `FoxServicesSparkDash/` | Fox-Dash — multi-DGX-Spark GPU/LLM fleet dashboard (:5555) | `fox-launch foxdash` (add `--profile spark` via compose for host GPU metrics) |
+| `Fox-Agent-Evals/` | Rust agent-eval harness + dashboard (:5176), `agent-eval` CLI | `fox-launch agent-evals`, or native: `fox-setup --evals-build` then `./target/release/agent-eval gold --out results/gold` |
+| `AI-Agents-Patterns/data/` | Live pattern/scenario/cascade catalog the evals ground in | mounted read-only by the evals container |
+| `docker-compose.yml` | Fox-Agentic-OS compose wiring for all three stacks | `fox-setup` wraps this |
+| `data/` | Persistent state (created on first boot) | back this up |
+| `workbook/` | Default `FOX_WORKBOOK` the gateway monitors | point `FOX_WORKBOOK` in `.env` elsewhere |
+
+## Toolchain baked into the image
+
+Docker Engine + Compose v2, Python 3.14 (+pip/venv/pipx), Node 22 + npm,
+Rust 1.93 (cargo/rustc), Go 1.26, git, gh, ripgrep/fd/bat/eza/fzf/zoxide,
+tmux, sqlite3, build-essential/clang/mold, OpenSSH server.
+Agent CLIs (OpenCode, Claude Code, Gemini CLI, Codex) and Ollama are
+installed during the image build when the network allows; otherwise run
+`fox-setup --agents --ollama` after install (needs internet once).
+
+## Fox — built-in local agent (`fox-chat`)
+
+`fox-chat` (dock: **Fox Assistant**) is a stdlib-only chat/agent that talks
+to the first reachable model server: Fox Services gateway
+(`:8210/api/ollama-proxy`, usage auto-logged as `fox-agent`), Ollama
+direct (`:11434`), vLLM (`:8000/v1`), LM Studio (`:1234/v1`), llama.cpp
+(`:8080/v1`), or any LAN host in `FOX_AGENT_HOSTS` /
+`~/.config/fox-agent/config.json` (`hosts` / `lanHosts`).
+
+    fox-chat --probe                 # which backends/models are reachable?
+    fox-chat                         # interactive agent REPL (/help inside)
+    fox-chat --once "summarise ~/notes.md" --yes
+
+Tools (shell is confirmed first unless `--yes`): `shell`, `read_file`,
+`list_dir`, `web_get`. Model selection: `FOX_MODEL`, config
+`defaultModel`, or `/model` in the REPL.
+
+## Everyday commands
+
+    fox-setup                 # build + start all three stacks
+    fox-setup --all           # stacks + agent CLIs (+ --ollama to add Ollama)
+    fox-status                # versions, health, containers, GPU
+    fox-setup --stack foxdash # just one stack
+
+State that must survive: `/opt/fox/data`, `/opt/fox/.env`, and your
+`~/WorkBook` checkouts (first boot symlinks them into `/opt/fox`).

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Fox-Agentic-OS — at-a-glance status of the agentic workstation.
+set -u
+ok(){ curl -fsS -m 3 -o /dev/null "$1" 2>/dev/null && echo " ● online" || echo " ○ offline"; }
+echo "== Fox-Agentic-OS =="; . /etc/fox-os-release 2>/dev/null && echo "  $FOX_OS_PRETTY_NAME (base: Ubuntu $FOX_OS_BASE)"
+echo "  kernel: $(uname -r)  arch: $(uname -m)"
+echo "== Toolchain =="
+for t in docker node npm python3 cargo go git gh opencode claude gemini codex ollama; do
+  if command -v "$t" >/dev/null; then printf "  %-10s %s\n" "$t" "$($t --version 2>/dev/null | head -1)"; else printf "  %-10s (not installed — fox-setup)\n" "$t"; fi
+done
+echo "== Services =="
+echo "  fox-services :8210  $(ok http://127.0.0.1:8210/health)"
+echo "  foxdash      :5555  $(ok http://127.0.0.1:5555/api/health)"
+echo "  agent-evals  :5176  $(ok http://127.0.0.1:5176/api/health)"
+echo "  ollama       :11434 $(ok http://127.0.0.1:11434/api/tags)"
+echo "== Containers =="
+docker ps --format '  {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null || sudo docker ps --format '  {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null || echo "  (docker unavailable)"
+echo "== GPU =="; command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader | sed 's/^/  /' || echo "  (no nvidia-smi — install the NVIDIA driver for GPU agents)"
+echo "== Fox assistant backends =="
+[ -x /usr/local/bin/fox-chat ] && timeout 30 fox-chat --probe 2>/dev/null | sed 's/^/  /' || echo "  (run: fox-chat --probe)"

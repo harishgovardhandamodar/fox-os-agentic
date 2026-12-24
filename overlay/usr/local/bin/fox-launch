@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# fox-launch <fox-services|foxdash|agent-evals> — open the service, or run fox-setup first.
+set -u
+svc="${1:?usage: fox-launch <fox-services|foxdash|agent-evals>}"
+case "$svc" in
+  fox-services) URL="http://localhost:8210"; HEALTH="http://127.0.0.1:8210/health";;
+  foxdash)      URL="http://localhost:5555"; HEALTH="http://127.0.0.1:5555/api/health";;
+  agent-evals)  URL="http://localhost:5176"; HEALTH="http://127.0.0.1:5176/api/health";;
+  *) echo "unknown service: $svc" >&2; exit 2;;
+esac
+if curl -fsS -m 3 -o /dev/null "$HEALTH" 2>/dev/null; then exec xdg-open "$URL"; fi
+if [ -n "${DISPLAY:-}" ] && [ -z "${FOX_LAUNCH_IN_TERMINAL:-}" ]; then
+  INNER="export FOX_LAUNCH_IN_TERMINAL=1; fox-setup --stack $svc; curl -fsS -m 3 -o /dev/null $HEALTH && xdg-open $URL; echo; echo 'Setup finished. Press ENTER to close.'; read _r"
+  if command -v gnome-terminal >/dev/null; then exec gnome-terminal --title="Fox-Agentic-OS setup — $svc" -- bash -c "$INNER"; fi
+  if command -v ptyxis >/dev/null; then exec ptyxis --title="Fox-Agentic-OS setup — $svc" -- bash -c "$INNER"; fi
+  if command -v kgx >/dev/null; then exec kgx --title="Fox-Agentic-OS setup — $svc" -- bash -c "$INNER"; fi
+fi
+fox-setup --stack "$svc" && exec xdg-open "$URL"

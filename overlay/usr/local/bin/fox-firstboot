@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs once (fox-firstboot.service): per-user workspace prep for the Fox stacks.
+set -u
+mkdir -p /var/lib/fox-os /opt/fox/data/fox-services /opt/fox/data/agent-evals /opt/fox/data/foxdash-config /opt/fox/workbook
+[ -f /opt/fox/.env ] || cp -n /opt/fox/.env.example /opt/fox/.env 2>/dev/null || true
+[ -d /opt/fox/FoxServicesSparkDash/config ] || mkdir -p /opt/fox/FoxServicesSparkDash/config
+for home in /home/*; do
+  [ -d "$home" ] || continue
+  user="$(basename "$home")"
+  id "$user" >/dev/null 2>&1 || continue
+  uid="$(id -u "$user")"; [ "$uid" -ge 1000 ] || continue
+  usermod -aG docker "$user" 2>/dev/null || true
+  mkdir -p "$home/WorkBook"
+  for app in fox-services Fox-Agent-Evals FoxServicesSparkDash; do
+    [ -e "$home/WorkBook/$app" ] || ln -s "/opt/fox/$app" "$home/WorkBook/$app" 2>/dev/null || true
+    [ -e "$home/$app" ] || ln -s "/opt/fox/$app" "$home/$app" 2>/dev/null || true
+  done
+  chown -h "$user:$user" "$home/WorkBook" "$home"/fox-services "$home"/Fox-Agent-Evals "$home"/FoxServicesSparkDash 2>/dev/null || true
+done
+touch /var/lib/fox-os/firstboot.done
+echo "fox-firstboot: workstation prepared (docker group, ~/WorkBook links). Run: fox-setup"

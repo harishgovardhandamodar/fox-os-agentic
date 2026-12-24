@@ -1,0 +1,10 @@
+#!/bin/sh
+cat <<'EOF'
+
+  🦊  Fox-Agentic-OS 26.04 LTS — agentic workstation (Ubuntu 26.04 base)
+      Fox Services gateway : http://localhost:8210
+      Fox-Dash (Spark fleet): http://localhost:5555
+      Agent Evals dashboard : http://localhost:5176
+      First run / rebuild   : fox-setup        Status: fox-status
+
+EOF

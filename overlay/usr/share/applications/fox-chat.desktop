@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Assistant
+GenericName=Local Agent Chat
+Comment=Chat with your local/LAN model via Fox Services, Ollama or vLLM (tool-capable agent)
+Exec=/usr/local/bin/fox-chat
+Icon=fox-os
+Terminal=true
+Categories=Network;Utility;
+Keywords=fox;chat;agent;llm;ollama;vllm;

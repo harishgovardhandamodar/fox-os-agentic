@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fox — local agent/chat (see /opt/fox/fox-agent/fox_agent.py --help)
+exec python3 /opt/fox/fox-agent/fox_agent.py "$@"

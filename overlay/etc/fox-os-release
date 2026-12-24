@@ -1,0 +1,10 @@
+FOX_OS_ID=foxos
+FOX_OS_NAME="Fox-Agentic-OS"
+FOX_OS_PRETTY_NAME="Fox-Agentic-OS 26.04 LTS"
+FOX_OS_BASE="26.04"
+FOX_OS_CODENAME="Resolute Raccoon (Ubuntu base)"
+FOX_OS_HOME_URL="https://ubuntu.com/"
+# Fox-Agentic-OS is a remastered Ubuntu 26.04 desktop image: Ubuntu packages, installer
+# and kernel are unchanged; Fox theming, the agentic toolchain and the
+# /opt/fox stacks (fox-services, Fox-Agent-Evals, FoxServicesSparkDash) are
+# added on top.  See /opt/fox/README-FOXOS.md and `fox-status`.
