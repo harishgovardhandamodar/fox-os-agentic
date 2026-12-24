@@ -57,9 +57,13 @@ xorriso -osirrox on -indev "$ISO" -extract / "$ISO_ROOT" >/dev/null 2>&1
 [ -f "$CASPER/install-sources.yaml" ] || { echo "unexpected ISO layout: no casper/install-sources.yaml" >&2; exit 1; }
 
 step 3 "Builder container: layered remaster (root squashfs handling + chroot apt)"
-docker buildx build --platform linux/amd64 --load -t foxos-builder -f "$REPO/build/builder.Dockerfile" "$REPO/build" >/dev/null
+# Builder runs natively on the host arch (fast squashfs/xz); only the chroot
+# step executes amd64 binaries, via the host's qemu binfmt (POCF flags make
+# the interpreter usable inside the builder container's mount namespace).
+HOST_ARCH="$(uname -m | sed 's/x86_64/amd64/')"
+docker buildx build --platform "linux/$HOST_ARCH" --load -t foxos-builder -f "$REPO/build/builder.Dockerfile" "$REPO/build" >/dev/null
 [ "$(uname -m)" != "x86_64" ] && docker run --rm --privileged tonistiigi/binfmt --install amd64 >/dev/null 2>&1 || true
-DOCKER_ARGS=(run --rm --privileged --platform linux/amd64
+DOCKER_ARGS=(run --rm --privileged
   -e "SKIP_CHROOT=$SKIP_CHROOT"
   -v "$WORK:/work" -v "$REPO/build:/fox-build:ro" -v "$REPO/overlay:/overlay:ro"
   -v "$SRC_SERVICES:/src/fox-services:ro" -v "$SRC_EVALS:/src/Fox-Agent-Evals:ro"
