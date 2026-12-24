@@ -1,0 +1,7 @@
+950 /casper/vmlinuz
+900 /casper/initrd
+800 /casper/minimal.squashfs
+700 /casper/minimal.standard.squashfs
+600 /casper/minimal.standard.live.squashfs
+500 /casper/minimal.standard.*.squashfs
+400 /casper/minimal.*.squashfs

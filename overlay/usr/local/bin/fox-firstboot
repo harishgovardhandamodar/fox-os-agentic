@@ -17,6 +17,17 @@ for home in /home/*; do
   done
   chown -h "$user:$user" "$home/WorkBook" "$home"/fox-services "$home"/Fox-Agent-Evals "$home"/FoxServicesSparkDash 2>/dev/null || true
 done
+# Simple-ISO layout: prepare (copy) the bundled Fox sources offline now;
+# the full toolchain/stack install runs on demand via `fox-setup`.
+if [ -x /usr/local/bin/fox-postinstall ]; then
+  FOX_ROOT=/opt/fox /usr/local/bin/fox-postinstall --prepare --offline >/var/log/fox-postinstall.log 2>&1 || true
+fi
+for home in /home/*; do
+  [ -d "$home" ] || continue
+  user="$(basename "$home")"; id "$user" >/dev/null 2>&1 || continue
+  [ "$(id -u "$user")" -ge 1000 ] || continue
+  usermod -aG docker "$user" 2>/dev/null || true
+done
 # Refresh caches that may have changed after the image build (dconf defaults
 # incl. Fox Den favorites/keybinding, desktop files, icons).
 dconf update 2>/dev/null || true

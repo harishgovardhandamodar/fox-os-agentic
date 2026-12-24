@@ -1,8 +1,17 @@
 # Fox-Agentic-OS — what's in /opt/fox
 
 Fox-Agentic-OS is Ubuntu 26.04 LTS (desktop, amd64) remastered with an agentic
-workstation layer. Everything below is preinstalled; nothing needs a
-re-download of the OS itself.
+workstation layer. The ISO is deliberately simple: stock Ubuntu layers plus
+branding, the evil-fox boot logo, Fox Den/agent scripts, and the Fox sources
+bundled at `/opt/fox-src`. At first boot `fox-postinstall --prepare` copies
+those sources here (`/opt/fox`); the full install — apt toolchain, agent CLIs,
+Ollama, and building/starting the stacks — runs on demand:
+
+    fox-setup                 # full post-install (network needed once)
+    fox-setup --prepare       # sources only (also run automatically at first boot)
+    fox-setup --stack foxdash # just one stack
+
+Everything below then lives under `/opt/fox`:
 
 | Path | What it is | Run it |
 |---|---|---|

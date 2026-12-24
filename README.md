@@ -16,9 +16,8 @@ so BIOS + UEFI boot the same as stock.
 |---|---|
 | **Fox theme** | Procedural low-poly fox wallpaper (`assets/make-wallpaper.py`), icon set, dark Yaru via dconf defaults, Fox dock favorites, `Fox-Agentic-OS 26.04 LTS` branding in os-release / GRUB / MOTD, `/etc/fox-os-release` |
 | **Evil-fox boot logo** | GRUB gfxmenu theme with evil-fox artwork (`assets/make-evil-fox.py`) on the live ISO and installed system (`GRUB_THEME` via `/etc/default/grub.d/fox.cfg`), and Plymouth's Ubuntu watermark replaced in the rootfs layers **and** the live initrd (`build/boot-logo.sh` post-patches a built ISO; full builds include it via `build/inside-builder.sh`) |
-| **Agentic toolchain** | Docker Engine + Compose v2, Python 3.14 + pip/venv/pipx, Node 22 + npm, Rust 1.93, Go 1.26, git/gh, ripgrep/fd/bat/eza/fzf/zoxide, tmux, sqlite3, build-essential/clang/mold, OpenSSH server, JetBrains Mono/FiraCode |
-| **Agent CLIs** | OpenCode, Claude Code, Gemini CLI, Codex (installed at image-build time when network allows; `fox-setup --agents` retries) |
-| **Local LLMs** | Ollama installed at build time when possible (`fox-setup --ollama --pull-model qwen3:8b`) |
+| **Simple ISO + post-install** | The ISO stays near-stock (no layer exceeds ISO9660's 4 GiB limit; boot files at low offsets for VirtualBox). `fox-postinstall` (`fox-setup`) installs after install: Docker + Compose v2, Python 3.14, Node 22, Rust 1.93, Go 1.26, git/gh, ripgrep/fd/bat/eza/fzf/zoxide, tmux, sqlite3, build tools, OpenSSH server, agent CLIs (OpenCode/Claude Code/Gemini/Codex), Ollama (`--pull-model` optional) |
+| **Fox sources bundled** | `fox-services`, `Fox-Agent-Evals`, `FoxServicesSparkDash` (+ AI-Agents-Patterns catalog) ship at `/opt/fox-src` (no `.env`/secrets/caches); `fox-postinstall --prepare` copies them to `/opt/fox` at first boot, or clones the git remotes in `/etc/fox-os/postinstall.conf` if no local copy is found |
 | **Fox stacks** (`/opt/fox`) | `fox-services` (:8210), `FoxServicesSparkDash` / Fox-Dash (:5555, native `npm ci` deps baked, plus a `spark` compose profile for DGX host metrics), `Fox-Agent-Evals` (:5176 + `agent-eval` CLI, cargo registry cache baked), `AI-Agents-Patterns/data` catalog. **No `.env`, secrets, `target/`, `node_modules/` or host data are shipped** — the build script asserts this. |
 
 First boot (`fox-firstboot.service`, once): adds users to the `docker`
@@ -30,6 +29,7 @@ from the example and the persistent `data/` dirs.
 ```bash
 make iso            # full build (docker required; qemu-amd64 auto-registered on arm64 hosts)
 make iso-fast       # --skip-chroot: no toolchain bake-in (fox-setup installs everything later)
+./build/simple-iso.sh   # recommended: simple near-stock ISO + fox-postinstall (VirtualBox-friendly layout)
 make check          # syntax-check the scripts + compose file
 ```
 

@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# Fox-Agentic-OS post-install: pull/install everything the simple ISO leaves
+# to first boot — apt toolchain, agent CLIs, Ollama, the Fox stacks
+# (fox-services, Fox-Agent-Evals, FoxServicesSparkDash) from bundled sources
+# (/opt/fox-src), a local checkout, or git remotes (/etc/fox-os/postinstall.conf).
+#
+#   fox-postinstall [--all] [--prepare] [--offline] [--dry-run]
+#                   [--stack all|fox-services|foxdash|agent-evals|none]
+#                   [--agents] [--ollama [--pull-model M]] [--toolchain]
+#                   [--no-toolchain] [--vscode] [--fox-den] [--evals-build]
+#                   [--src DIR]
+# With no flags: toolchain + sources + all stacks + agent CLIs + Ollama.
+# --prepare: offline source layout only (used by fox-firstboot).
+set -u
+FOX_ROOT="${FOX_ROOT:-/opt/fox}"
+RUNTIME_SRC="${FOX_RUNTIME_SRC:-/opt/fox}"
+LOG_FILE="${FOX_POSTINSTALL_LOG:-/tmp/fox-postinstall.log}"
+CONF="/etc/fox-os/postinstall.conf"
+[ -f "$CONF" ] && . "$CONF"
+GIT_FOX_SERVICES="${GIT_FOX_SERVICES:-https://github.com/harishgovardhandamodar/fox-services.git}"
+GIT_FOX_AGENT_EVALS="${GIT_FOX_AGENT_EVALS:-https://github.com/harishgovardhandamodar/AI-Agents-security-privacy-evaluation.git}"
+GIT_FOX_DASH="${GIT_FOX_DASH:-https://github.com/harishgovardhandamodar/FoxServicesSparkDash.git}"
+GIT_AI_AGENTS_PATTERNS="${GIT_AI_AGENTS_PATTERNS:-https://github.com/harishgovardhandamodar/AI-Agents-Patterns}"
+
+STACK=""; DO_TOOLCHAIN=0; DO_AGENTS=0; DO_OLLAMA=0; DO_VSCODE=0; DO_EVALBUILD=0; DO_FOXDEN=0; NO_TOOLCHAIN=0
+PREPARE_ONLY=0; OFFLINE=0; DRY=0; PULL_MODEL=""; SRC_ARG=""
+while [ $# -gt 0 ]; do case "$1" in
+  --all) DO_AGENTS=1; DO_OLLAMA=1; STACK="all"; shift;;
+  --prepare) PREPARE_ONLY=1; shift;;
+  --offline) OFFLINE=1; shift;;
+  --dry-run) DRY=1; shift;;
+  --toolchain) DO_TOOLCHAIN=1; shift;;
+  --no-toolchain) NO_TOOLCHAIN=1; STACK="${STACK:-all}"; shift;;
+  --stack) STACK="$2"; shift 2;;
+  --agents) DO_AGENTS=1; shift;;
+  --ollama) DO_OLLAMA=1; shift;;
+  --pull-model) PULL_MODEL="$2"; DO_OLLAMA=1; shift 2;;
+  --vscode) DO_VSCODE=1; shift;;
+  --evals-build) DO_EVALBUILD=1; shift;;
+  --fox-den) DO_FOXDEN=1; STACK="${STACK:-none}"; shift;;
+  --src) SRC_ARG="$2"; shift 2;;
+  -h|--help) sed -n '2,15p' "$0"; exit 0;;
+  *) echo "unknown arg: $1" >&2; exit 2;; esac; done
+# defaults for a bare `fox-postinstall`
+if [ "$PREPARE_ONLY" = 0 ] && [ -z "$STACK" ] && [ "$DO_AGENTS" = 0 ] && [ "$DO_OLLAMA" = 0 ]; then
+  STACK="all"; DO_AGENTS=1; DO_OLLAMA=1
+fi
+[ "$OFFLINE" = 1 ] && DO_TOOLCHAIN=0
+log(){ echo "🦊 $*" | tee -a "$LOG_FILE"; }
+warn(){ echo "  ! $*" | tee -a "$LOG_FILE" >&2; }
+run(){ if [ "$DRY" = 1 ]; then echo "  DRY: $*"; else log "+ $*"; "$@" || warn "failed: $*"; fi; }
+SUDO=""
+if [ "$(id -u)" != 0 ]; then sudo -v >/dev/null 2>&1 && SUDO=sudo || warn "no sudo available — privileged steps will be skipped/failed"; fi
+root_run(){ if [ "$DRY" = 1 ]; then echo "  DRY(r): $*"; elif [ -n "$SUDO" ] || [ "$(id -u)" = 0 ]; then $SUDO "$@"; else warn "skipped (needs root): $*"; fi; }
+
+PACKAGES="docker.io docker-compose-v2 openssh-server openssh-client sshpass git gh curl wget jq ca-certificates gnupg software-properties-common python3-full python3-pip python3-pip-whl python3-venv pipx sqlite3 nodejs npm rustc cargo golang-go build-essential pkg-config clang mold libssl-dev protobuf-compiler ripgrep fd-find bat eza fzf zoxide tmux htop tree unzip direnv nvtop fonts-jetbrains-mono fonts-firacode"
+
+install_toolchain(){
+  log "Toolchain (apt): docker, node, rust, go, python3.14, ..."
+  root_run apt-get update -qq || warn "apt-get update failed (offline?)"
+  # shellcheck disable=SC2086
+  root_run env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $PACKAGES || warn "some apt packages failed"
+  root_run systemctl enable docker.service ssh.service 2>/dev/null || true
+  [ -n "${SUDO_USER:-}" ] && root_run usermod -aG docker "$SUDO_USER" || true
+  root_run usermod -aG docker "${USER:-}" 2>/dev/null || true
+}
+
+find_app(){
+  # $1..n candidate dir names; echoes first existing dir under candidate roots
+  for root in "$SRC_ARG" /opt/fox-src "$HOME/WorkBook" /opt/fox "$HOME"; do
+    [ -n "$root" ] && [ -d "$root" ] || continue
+    for name in "$@"; do [ -d "$root/$name" ] && { echo "$root/$name"; return; }; done
+  done
+  echo ""
+}
+copy_excluding(){
+  # copy_app SRC DEST
+  if [ "$DRY" = 1 ]; then echo "  DRY: rsync(excl) $1/ -> $2/"; return; fi
+  mkdir -p "$2"
+  rsync -a --exclude=.git --exclude=.env --exclude=target/ --exclude=node_modules/ \
+    --exclude=__pycache__/ --exclude='*.pyc' --exclude='*.db' --exclude=.trail \
+    --exclude=.claude --exclude=.gemini --exclude=.cursor --exclude=usage/ \
+    --exclude='config/*' --exclude=data/ --exclude='.cargo-home/' "$1/" "$2/" || warn "rsync failed: $1 -> $2"
+  # never ship secrets that a git clone/source tree may contain
+  find "$2" \( -name '.env' -o -name '.secrets-key' -o -name '*-secrets.json' \) -delete 2>/dev/null || true
+}
+clone_if_needed(){
+  # $1=url $2=dest $3=app-name
+  [ -d "$2" ] && return
+  if [ "$OFFLINE" = 1 ]; then warn "$3 sources not found locally and --offline set (looked in: ${SRC_ARG:-} /opt/fox-src \$HOME/WorkBook)"; return; fi
+  if command -v git >/dev/null; then run git clone --depth 1 "$1" "$2" || warn "git clone failed for $3"; else warn "git missing — run fox-postinstall --toolchain first"; fi
+}
+prepare_sources(){
+  log "Preparing Fox stacks under $FOX_ROOT"
+  mkdir -p "$FOX_ROOT/data/fox-services" "$FOX_ROOT/data/agent-evals" "$FOX_ROOT/data/foxdash-config" "$FOX_ROOT/workbook"
+  # runtime files bundled in the ISO at /opt/fox (compose, fox-agent, fox-den, env example)
+  if [ "$RUNTIME_SRC" != "$FOX_ROOT" ] && [ -d "$RUNTIME_SRC" ]; then
+    for item in fox-agent fox-den docker-compose.yml .env.example README-FOXOS.md; do
+      [ -e "$RUNTIME_SRC/$item" ] && { mkdir -p "$FOX_ROOT"; cp -a "$RUNTIME_SRC/$item" "$FOX_ROOT/$item" 2>/dev/null || warn "copy runtime $item failed"; }
+    done
+  fi
+  [ -f "$FOX_ROOT/.env" ] || cp -n "$FOX_ROOT/.env.example" "$FOX_ROOT/.env" 2>/dev/null || true
+  local spec src dst
+  # app|dirname|url
+  for spec in "fox-services|fox-services|$GIT_FOX_SERVICES" \
+              "agent-evals|Fox-Agent-Evals|$GIT_FOX_AGENT_EVALS" \
+              "foxdash|FoxServicesSparkDash|$GIT_FOX_DASH"; do
+    IFS='|' read -r _app dst_name url <<EOF
+$spec
+EOF
+    dst="$FOX_ROOT/$dst_name"
+    src="$(find_app "$dst_name" "${_app}")"
+    if [ -z "$src" ]; then clone_if_needed "$url" "$dst" "$_app"; src=""; [ -d "$dst" ] && src="$dst"; fi
+    if [ -n "$src" ] && [ "$src" != "$dst" ]; then copy_excluding "$src" "$dst"; fi
+    [ -d "$dst" ] && log "  ✓ $dst_name (${src:-cloned})" || warn "$dst_name not available — stack will be skipped"
+  done
+  # evals sample store + foxdash config dir + catalog
+  mkdir -p "$FOX_ROOT/Fox-Agent-Evals/data" "$FOX_ROOT/FoxServicesSparkDash/config"
+  [ -f "$FOX_ROOT/Fox-Agent-Evals/agents.json" ] && cp -n "$FOX_ROOT/Fox-Agent-Evals/agents.json" "$FOX_ROOT/Fox-Agent-Evals/data/agents.json" 2>/dev/null || true
+  touch "$FOX_ROOT/FoxServicesSparkDash/config/.gitkeep" "$FOX_ROOT/workbook/.gitkeep"
+  local cat_src
+  cat_src="$(find_app AI-Agents-Patterns)/data"
+  [ -d "$cat_src" ] || { clone_if_needed "$GIT_AI_AGENTS_PATTERNS" "$FOX_ROOT/AI-Agents-Patterns" "AI-Agents-Patterns"; cat_src="$FOX_ROOT/AI-Agents-Patterns/data"; }
+  if [ -d "$cat_src" ]; then mkdir -p "$FOX_ROOT/AI-Agents-Patterns/data"; [ "$DRY" = 1 ] && echo "  DRY: rsync catalog -> $FOX_ROOT/AI-Agents-Patterns/data/" || rsync -a "$cat_src/" "$FOX_ROOT/AI-Agents-Patterns/data/" || warn "catalog copy failed"; fi
+  # ~/WorkBook links (like fox-firstboot)
+  mkdir -p "$HOME/WorkBook"
+  for app in fox-services Fox-Agent-Evals FoxServicesSparkDash; do
+    [ -e "$HOME/WorkBook/$app" ] || ln -s "$FOX_ROOT/$app" "$HOME/WorkBook/$app" 2>/dev/null || true
+  done
+  touch /var/lib/fox-os/prepared.done 2>/dev/null || true
+}
+
+install_agents(){
+  log "Agent CLIs (opencode / claude-code / gemini / codex)"
+  command -v opencode >/dev/null || { curl -fsSL https://opencode.ai/install | bash || warn "opencode install failed (offline?)"; [ -x "$HOME/.opencode/bin/opencode" ] && cp "$HOME/.opencode/bin/opencode" "$HOME/.local/bin/opencode" 2>/dev/null || true; }
+  if command -v npm >/dev/null; then
+    npm install -g --prefix "$HOME/.local" @anthropic-ai/claude-code @google/gemini-cli @openai/codex || warn "npm agent CLIs failed (offline?)"
+  else warn "npm not found — run --toolchain first"; fi
+}
+install_ollama(){
+  log "Ollama (local LLM runtime)"
+  command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh || warn "ollama install failed — retry with network"
+  root_run systemctl enable --now ollama 2>/dev/null || true
+  if [ -n "$PULL_MODEL" ] && command -v ollama >/dev/null; then ollama pull "$PULL_MODEL" || warn "model pull failed"; fi
+  [ -z "$PULL_MODEL" ] && log "  tip: pull a model with: fox-postinstall --ollama --pull-model qwen3:8b"
+}
+install_vscode(){
+  log "VS Code (Microsoft apt repo, needs network)"
+  root_run install -Dm644 /dev/null /etc/apt/keyrings/microsoft.gpg 2>/dev/null || true
+  curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | $SUDO gpg --dearmor -o /etc/apt/keyrings/microsoft.gpg 2>/dev/null || true
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/code stable main" | $SUDO tee /etc/apt/sources.list.d/vscode.list >/dev/null
+  root_run apt-get update -qq && root_run apt-get install -y code || warn "VS Code install failed (offline?)"
+}
+start_stacks(){
+  [ -n "$STACK" ] && [ "$STACK" != none ] || return
+  case "$STACK" in all) SVC="fox-services foxdash agent-evals";; fox-services|foxdash|agent-evals) SVC="$STACK";; *) warn "unknown stack: $STACK"; return;; esac
+  [ -f "$FOX_ROOT/docker-compose.yml" ] || { warn "no compose file at $FOX_ROOT/docker-compose.yml — run --prepare first"; return; }
+  if docker info >/dev/null 2>&1; then D="docker"; elif [ -n "$SUDO" ]; then D="$SUDO docker"; else warn "docker unavailable — run --toolchain first"; return; fi
+  for s in $SVC; do
+    appdir=""; case "$s" in fox-services) appdir=fox-services;; foxdash) appdir=FoxServicesSparkDash;; agent-evals) appdir=Fox-Agent-Evals;; esac
+    [ -d "$FOX_ROOT/$appdir" ] || { warn "skipping $s (sources missing)"; continue; }
+    log "Building + starting $s"
+    if [ "$DRY" = 1 ]; then echo "  DRY: $D compose -f $FOX_ROOT/docker-compose.yml up -d --build $s"; else
+      $D compose -f "$FOX_ROOT/docker-compose.yml" --project-directory "$FOX_ROOT" up -d --build "$s" || warn "$s failed — logs: $D compose -f $FOX_ROOT/docker-compose.yml logs $s"
+    fi
+  done
+}
+
+log "Fox-Agentic-OS post-install starting (stack=${STACK:-none} prepare=$PREPARE_ONLY offline=$OFFLINE dry=$DRY)"
+if [ "$PREPARE_ONLY" = 0 ] && [ "$OFFLINE" = 0 ] && [ "$NO_TOOLCHAIN" = 0 ]; then
+  if [ "$DO_TOOLCHAIN" = 1 ] || { [ -n "$STACK" ] && [ "$STACK" != none ]; } || [ "$DO_AGENTS" = 1 ] || [ "$DO_OLLAMA" = 1 ]; then
+    install_toolchain
+  fi
+fi
+prepare_sources
+[ "$PREPARE_ONLY" = 1 ] && { log "prepare done. Full install: fox-setup (needs network once for toolchain/agents/ollama)"; exit 0; }
+[ "$DO_FOXDEN" = 1 ] && { log "Fox Den bindings (python3-gi/GTK4/Adw)"; root_run apt-get install -y python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 || warn "fox-den bindings install failed"; }
+start_stacks
+[ "$DO_AGENTS" = 1 ] && install_agents
+[ "$DO_OLLAMA" = 1 ] && install_ollama
+[ "$DO_VSCODE" = 1 ] && install_vscode
+if [ "$DO_EVALBUILD" = 1 ]; then
+  log "Native Rust build of Fox-Agent-Evals"
+  (cd "$FOX_ROOT/Fox-Agent-Evals" && CARGO_HOME="$FOX_ROOT/.cargo-home" cargo build --release) || warn "cargo build failed"
+fi
+log "Done. URLs: Fox Services http://localhost:8210 · Fox-Dash http://localhost:5555 · Agent Evals http://localhost:5176 · chat: fox-chat"
+log "Status anytime: fox-status"
