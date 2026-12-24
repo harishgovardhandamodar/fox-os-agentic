@@ -12,15 +12,15 @@ FIX=/work/fix; ISO_ROOT="$FIX/iso-root"; CASPER="$ISO_ROOT/casper"
 L_MIN="$FIX/layer-minimal"; L_STD="$FIX/layer-standard"; MT="$FIX/merged"
 LT="python3 /fox-build/layer_tools.py"
 rm -rf "$FIX"; mkdir -p "$ISO_ROOT" "$L_MIN" "$L_STD"
-xorriso -osirrox on -indev /iso/os.iso -extract / "$ISO_ROOT" >/dev/null 2>&1
+xorriso -osirrox on -indev /iso/os.iso -extract / "$ISO_ROOT" >/dev/null
 mkdir -p "$FIX/base-std" "$FIX/base-size"
-xorriso -osirrox on -indev /iso/base.iso -extract /casper/minimal.standard.squashfs "$FIX/base-std" >/dev/null 2>&1
+xorriso -osirrox on -indev /iso/base.iso -extract /casper/minimal.standard.squashfs "$FIX/base-std/minimal.standard.squashfs" >/dev/null
 unsquashfs -f -d "$L_STD" "$FIX/base-std/minimal.standard.squashfs" >/dev/null
 unsquashfs -f -d "$L_MIN" "$CASPER/minimal.squashfs" >/dev/null
 echo "ollama in merged-fox: $(ls /work/merged-fox/usr/local/bin/ollama 2>/dev/null; ls -d /work/merged-fox/usr/local/lib/ollama 2>/dev/null)"
 DD_STD_STOCK="$($LT dedup-size "$L_STD")"; DD_MIN_BUILT="$($LT dedup-size "$L_MIN")"
 MIN_SIZE_OLD="$(cat "$CASPER/minimal.size")"
-xorriso -osirrox on -indev /iso/base.iso -extract /casper/minimal.standard.size "$FIX/base-size" >/dev/null 2>&1
+xorriso -osirrox on -indev /iso/base.iso -extract /casper/minimal.standard.size "$FIX/base-size/minimal.standard.size" >/dev/null
 STD_SIZE_STOCK="$(cat "$FIX/base-size/minimal.standard.size")"
 
 # 1. slim standard layer = subset delta + status merge
