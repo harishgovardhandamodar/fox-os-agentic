@@ -10,9 +10,9 @@ iso-fast:
 	./build/build-iso.sh --skip-chroot
 
 check:
-	bash -n build/build-iso.sh build/customize-in-chroot.sh
-	bash -n overlay/usr/local/bin/fox-setup overlay/usr/local/bin/fox-status overlay/usr/local/bin/fox-launch overlay/usr/local/bin/fox-firstboot
-	python3 -m py_compile assets/make-wallpaper.py
+	bash -n build/build-iso.sh build/inside-builder.sh build/add-fox-den.sh build/customize-in-chroot.sh
+	bash -n overlay/usr/local/bin/fox-setup overlay/usr/local/bin/fox-status overlay/usr/local/bin/fox-launch overlay/usr/local/bin/fox-firstboot overlay/usr/local/bin/fox-den overlay/usr/local/bin/fox-chat
+	python3 -B -c "import ast; [ast.parse(open(f).read()) for f in ['assets/make-wallpaper.py','build/layer_tools.py','overlay/opt/fox/fox-agent/fox_agent.py','overlay/opt/fox/fox-den/fox_den.py']]; print('py-parse ok')"
 	python3 -c "import yaml,sys; yaml.safe_load(open('overlay/opt/fox/docker-compose.yml'))" 2>/dev/null || python3 -c "print('pyyaml unavailable — compose not parsed')"
 
 wallpaper:

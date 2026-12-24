@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Den
+GenericName=Agentic Assistant
+Comment=Local agent for stocks, news, X feeds, research and study — via Fox Services, Ollama or vLLM
+Exec=/usr/local/bin/fox-den
+Icon=fox-os
+Terminal=false
+Categories=Network;Office;Education;Utility;
+Keywords=fox;agent;stocks;news;research;study;tutor;ollama;vllm;
+StartupWMClass=os.foxagentic.FoxDen

@@ -18,3 +18,5 @@ docker ps --format '  {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null || sudo d
 echo "== GPU =="; command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader | sed 's/^/  /' || echo "  (no nvidia-smi — install the NVIDIA driver for GPU agents)"
 echo "== Fox assistant backends =="
 [ -x /usr/local/bin/fox-chat ] && timeout 30 fox-chat --probe 2>/dev/null | sed 's/^/  /' || echo "  (run: fox-chat --probe)"
+echo "== Fox Den (GNOME) =="
+[ -x /usr/local/bin/fox-den ] && timeout 20 fox-den --check 2>/dev/null | sed 's/^/  /' || echo "  (run: fox-den --check; fox-setup --fox-den installs bindings)"

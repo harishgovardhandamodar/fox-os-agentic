@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Fox Den — GNOME agentic interface (see /opt/fox/fox-den/fox_den.py)
+if ! python3 -c "import gi; gi.require_version('Gtk','4.0'); from gi.repository import Gtk" 2>/dev/null; then
+  echo "Fox Den needs GTK4 Python bindings. Install once:"
+  echo "  sudo apt install -y python3-gi gir1.2-gtk-4.0 gir1.2-adw-1"
+  echo "or run: fox-setup --fox-den"
+  exit 1
+fi
+exec python3 /opt/fox/fox-den/fox_den.py "$@"

@@ -4,13 +4,14 @@
 set -u
 FOX_ROOT="${FOX_ROOT:-/opt/fox}"
 COMPOSE_FILE="$FOX_ROOT/docker-compose.yml"
-STACK="all"; WANT_AGENTS=0; WANT_OLLAMA=0; WANT_VSCODE=0; WANT_EVALBUILD=0; PULL_MODEL=""
+STACK="all"; WANT_AGENTS=0; WANT_OLLAMA=0; WANT_VSCODE=0; WANT_EVALBUILD=0; WANT_FOXDEN=0; PULL_MODEL=""
 while [ $# -gt 0 ]; do case "$1" in
   --stack) STACK="$2"; shift 2;;
   --agents) WANT_AGENTS=1; shift;;
   --ollama) WANT_OLLAMA=1; shift;;
   --vscode) WANT_VSCODE=1; shift;;
   --evals-build) WANT_EVALBUILD=1; shift;;
+  --fox-den) WANT_FOXDEN=1; STACK="none"; shift;;
   --pull-model) PULL_MODEL="$2"; shift 2;;
   --all) STACK="all"; WANT_AGENTS=1; shift;;
   -h|--help) sed -n '2,4p' "$0"; exit 0;;
@@ -44,7 +45,12 @@ install_vscode(){
   sudo apt-get update -qq && sudo apt-get install -y code || echo "  ! VS Code install failed (offline?)"
 }
 
+if [ "$WANT_FOXDEN" = 1 ]; then
+  say "Fox Den GNOME bindings (python3-gi / GTK4 / Adw)"
+  sudo apt-get install -y python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 || echo "  ! install failed (offline?) — Fox Den is preinstalled on Fox-Agentic-OS images, this is only needed on rebased systems"
+fi
 case "$STACK" in
+  none) SVC="";;
   all) SVC="fox-services foxdash agent-evals";;
   fox-services|foxdash|agent-evals) SVC="$STACK";;
   *) echo "unknown stack: $STACK" >&2; exit 2;;

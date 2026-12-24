@@ -17,5 +17,10 @@ for home in /home/*; do
   done
   chown -h "$user:$user" "$home/WorkBook" "$home"/fox-services "$home"/Fox-Agent-Evals "$home"/FoxServicesSparkDash 2>/dev/null || true
 done
+# Refresh caches that may have changed after the image build (dconf defaults
+# incl. Fox Den favorites/keybinding, desktop files, icons).
+dconf update 2>/dev/null || true
+update-desktop-database /usr/share/applications 2>/dev/null || true
+gtk-update-icon-cache -q -f /usr/share/icons/hicolor 2>/dev/null || true
 touch /var/lib/fox-os/firstboot.done
 echo "fox-firstboot: workstation prepared (docker group, ~/WorkBook links). Run: fox-setup"

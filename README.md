@@ -61,6 +61,16 @@ fox-status               # versions, service health, containers, GPU
 Desktop launchers: **Fox Services**, **Fox-Dash**, **Fox Agent Evals**,
 **Fox Setup** in the dock — each starts its stack if it isn't running yet.
 
+**Fox Den** is the GNOME desktop agentic interface (dock app, `Super+Shift+F`):
+a native GTK4/Adw window with specialist modes — **Stocks Analyst** (Yahoo
+quotes + news catalysts), **News Briefing** (RSS with sources), **X Feed
+Watch** (public mirrors/RSS), **Research Desk** (arXiv + your WorkBook),
+**Study Tutor for Kids** (simple language, hints, quizzes, shell disabled)
+and **Study Tutor for Students** (worked examples, flashcards, exam plans).
+Tool calls stream as inspectable expanders; transcripts save to
+`~/Fox/Notes/`. Sources: `/opt/fox/fox-den/`, shared modes/tools in
+`/opt/fox/fox-agent/fox_agent.py` (`fox-chat --mode …` in the terminal).
+
 **Fox Assistant (`fox-chat`)** is also baked in: a local chat/agent
 (stdlib-only Python, sources in `/opt/fox/fox-agent/`) that auto-discovers
 a model backend — Fox Services gateway (`:8210/api/ollama-proxy`, where its

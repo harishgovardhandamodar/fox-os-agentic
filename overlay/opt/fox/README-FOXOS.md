@@ -23,6 +23,33 @@ Agent CLIs (OpenCode, Claude Code, Gemini CLI, Codex) and Ollama are
 installed during the image build when the network allows; otherwise run
 `fox-setup --agents --ollama` after install (needs internet once).
 
+## Fox Den — GNOME agentic interface (`fox-den`)
+
+The dock app **Fox Den** (or `Super+Shift+F`) is the desktop face of the Fox
+agent: a native GTK4/Adw window whose left rail switches specialist modes,
+all backed by the same discovery (Fox Services gateway, Ollama, vLLM,
+LM Studio, llama.cpp, LAN hosts):
+
+| Mode | Use it for |
+|---|---|
+| 📈 Stocks Analyst | `stock_quote` (Yahoo, no key) + `news_rss` catalysts, tables, risk notes |
+| 📰 News Briefing | `news_rss` top stories with source/date/link, facts vs claims separated |
+| 𝕏 X Feed Watch | `rss_feed` over public X mirrors (Nitter etc.) + public pages, sentiment/themes |
+| 🔬 Research Desk | `arxiv_search`, official docs, and your `~/WorkBook` files, compared & cited |
+| 🎒 Study Tutor · Kids | Simple-language K-12 help, hints & mini-quizzes (shell tool disabled) |
+| 📚 Study Tutor · Students | Depth-first teaching, worked examples, flashcards, exam plans |
+| 🦊 General Chat | Everyday questions and tasks |
+
+Answers stream in; tool calls appear as expanders you can inspect. The
+**Allow shell tool** switch (off by default) gates the shell tool in the UI.
+**Save notes** writes the transcript to `~/Fox/Notes/`. The same modes work
+in the terminal: `fox-chat --mode stocks --once "Analyse NVDA"`,
+`fox-den --mode kids`.
+
+Note on X: public X content is often login-walled. Fox Den tries public
+mirrors/RSS and says plainly when a feed is unavailable — it never invents
+posts.
+
 ## Fox — built-in local agent (`fox-chat`)
 
 `fox-chat` (dock: **Fox Assistant**) is a stdlib-only chat/agent that talks
