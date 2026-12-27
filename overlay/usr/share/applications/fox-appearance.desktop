@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Appearance
+Comment=Paper light/dark theme switch
+Exec=/usr/local/bin/fox-appearance dark
+Icon=fox-os
+Terminal=false
+Categories=Utility;
+Keywords=fox;fox-appearance;

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Firefox — Bank
+Comment=Hardened banking session
+Exec=/usr/local/bin/fox-sessions launch bank
+Icon=fox-os
+Terminal=false
+Categories=Utility;
+Keywords=fox;fox-browser-bank;

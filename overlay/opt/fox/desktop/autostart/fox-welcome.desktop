@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Welcome
+Comment=Fox-Agentic-OS first-start setup (theme and language)
+Exec=/usr/local/bin/fox-welcome
+Icon=fox-os
+Terminal=false
+X-GNOME-Autostart-enabled=true

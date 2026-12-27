@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Firefox — Private
+Comment=Private window session
+Exec=/usr/local/bin/fox-sessions launch private
+Icon=fox-os
+Terminal=false
+Categories=Utility;
+Keywords=fox;fox-browser-private;

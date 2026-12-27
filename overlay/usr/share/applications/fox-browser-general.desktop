@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Firefox — General
+Comment=General browsing session
+Exec=/usr/local/bin/fox-sessions launch general
+Icon=fox-os
+Terminal=false
+Categories=Utility;
+Keywords=fox;fox-browser-general;

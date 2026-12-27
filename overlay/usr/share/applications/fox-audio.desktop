@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Audio
+Comment=Outputs, per-app volumes and EQ profiles
+Exec=/usr/local/bin/fox-audio list
+Icon=fox-os
+Terminal=true
+Categories=Utility;
+Keywords=fox;fox-audio;

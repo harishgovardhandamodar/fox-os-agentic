@@ -62,15 +62,20 @@ fox-status               # versions, service health, containers, GPU
 Desktop launchers: **Fox Services**, **Fox-Dash**, **Fox Agent Evals**,
 **Fox Setup** in the dock — each starts its stack if it isn't running yet.
 
-**Fox Hyprland desktop** (look & feel): `fox-postinstall --hyprland` (part of a
-bare `fox-setup`) installs Hyprland with a fox theme modelled on the reference
-configuration — floating rounded Waybar pills, blur/gaps/animations, dark
-blue-charcoal + fox-orange palette, fox wallpaper lock screen (Hyprlock),
-Mako notifications, Fuzzel menu (`Super+Space`, `fox-menu`), Kitty/tmux/
-starship/lazygit/btop/fastfetch, screenshots/clipboard/history on
-`Super+Shift+S`/`Super+V`. Configs live in `/opt/fox/desktop/` and install to
-`~/.config/` (existing files kept); select **Fox Hyprland** at GDM (GNOME
-stays default). **`fox-agent`** manages the agentic harnesses (Claude Code,
+**Fox desktop** (look & feel, modelled on the supplied reference system and
+rebranded ground-up as Fox): warm paper-and-clay theme — layered terracotta
+wallpapers (light cream / dark evening pair), IBM Plex Sans, orange accent,
+left dock with labelled favourites — plus its signature systems, adapted for
+Ubuntu/GNOME: **browser sessions** (General / hardened Bank / Private Firefox
+profiles via `fox-sessions`), **security screen** (`Ctrl+Alt+Del` locks,
+`fox-lock`), **Fox Vault** (LUKS encrypted folder, `fox-vault`), **Fox Store**
+(curated apps with upfront permissions, `fox-store`), **audio** (per-app
+volumes and speaker/headphone EQ profiles, `fox-audio`), built-in app
+launchers (Files, Notes, Pictures, Music, Clock, Calculator, Resources,
+Settings), a first-start welcome (theme + language, `fox-welcome` /
+`fox-appearance light|dark`), and full-disk encryption at install time.
+Attribution for the adapted design is kept in `/opt/fox/NOTICE.md`
+(Apache-2.0); all branding, names, and artwork are Fox. **`fox-agent`** manages the agentic harnesses (Claude Code,
 Codex, OpenCode, Gemini, Copilot, Qwen, Kilo, Crush, Cursor + local Ollama):
 `list|install|default|run|usage|models|skills`, with per-agent desktop
 launchers and an Agents Console mode in Fox Den.

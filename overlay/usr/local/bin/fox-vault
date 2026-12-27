@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Fox Vault — an encrypted folder (LUKS container) for private files.
+#   fox-vault init [sizeGB]   create ~/Vault.img (asks for a passphrase twice)
+#   fox-vault open            unlock and mount at ~/Vault
+#   fox-vault close           unmount and lock
+#   fox-vault status
+set -u
+IMG="${FOX_VAULT_IMG:-$HOME/Vault.img}"
+MNT="${FOX_VAULT_MNT:-$HOME/Vault}"
+MAP="fox-vault"
+need(){ command -v "$1" >/dev/null || { echo "missing tool: $1 — install with: sudo apt install cryptsetup" >&2; exit 1; }; }
+case "${1:-status}" in
+  init)
+    need cryptsetup
+    [ -e "$IMG" ] && { echo "$IMG already exists — refusing to overwrite"; exit 1; }
+    size="${2:-5}"
+    [ -t 0 ] || { echo "run fox-vault init in a terminal (it asks for a passphrase)"; exit 1; }
+    truncate -s "${size}G" "$IMG"
+    sudo cryptsetup luksFormat --batch-mode "$IMG" || { echo "LUKS format failed" >&2; exit 1; }
+    sudo cryptsetup open "$IMG" "$MAP" || exit 1
+    sudo mkfs.ext4 -q "/dev/mapper/$MAP" || { sudo cryptsetup close "$MAP"; exit 1; }
+    mkdir -p "$MNT"; sudo mount "/dev/mapper/$MAP" "$MNT"
+    sudo chown "$USER:" "$MNT" 2>/dev/null || true
+    echo "vault ready at $MNT (close it with: fox-vault close)"
+    ;;
+  open)
+    need cryptsetup
+    [ -e "$IMG" ] || { echo "no vault at $IMG — create one with: fox-vault init"; exit 1; }
+    mkdir -p "$MNT"
+    mountpoint -q "$MNT" && { echo "already open at $MNT"; exit 0; }
+    [ -e "/dev/mapper/$MAP" ] || sudo cryptsetup open "$IMG" "$MAP" || exit 1
+    sudo mount "/dev/mapper/$MAP" "$MNT" && echo "vault open at $MNT"
+    ;;
+  close)
+    mountpoint -q "$MNT" && sudo umount "$MNT"
+    [ -e "/dev/mapper/$MAP" ] && sudo cryptsetup close "$MAP"
+    echo "vault closed"
+    ;;
+  status)
+    if mountpoint -q "$MNT"; then echo "open: $MNT ($(df -h "$MNT" | tail -1 | awk '{print $2" total, "$4" free"}'))"
+    elif [ -e "$IMG" ]; then echo "closed: $IMG exists — open with: fox-vault open"
+    else echo "not initialised — create with: fox-vault init"; fi
+    ;;
+  *) echo "usage: fox-vault init [sizeGB]|open|close|status" >&2; exit 2;;
+esac

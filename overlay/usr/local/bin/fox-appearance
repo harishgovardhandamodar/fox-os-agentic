@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# fox-appearance light|dark — switch the Fox paper theme (GNOME).
+set -u
+mode="${1:-}"
+case "$mode" in light|dark) ;; *) echo "usage: fox-appearance light|dark" >&2; exit 2;; esac
+command -v gsettings >/dev/null || { echo "gsettings not found (GNOME session required)"; exit 1; }
+if [ "$mode" = dark ]; then
+  gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+  gsettings set org.gnome.desktop.interface gtk-theme 'Yaru-dark'
+  gsettings set org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/fox-paper-light.jpg'
+  gsettings set org.gnome.desktop.background picture-uri-dark 'file:///usr/share/backgrounds/fox-paper-dark.jpg'
+else
+  gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
+  gsettings set org.gnome.desktop.interface gtk-theme 'Yaru'
+  gsettings set org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/fox-paper-light.jpg'
+  gsettings set org.gnome.desktop.background picture-uri-dark 'file:///usr/share/backgrounds/fox-paper-dark.jpg'
+fi
+gsettings set org.gnome.desktop.screensaver picture-uri 'file:///usr/share/backgrounds/fox-lock.jpg' 2>/dev/null || true
+mkdir -p ~/.config/fox
+printf '{"appearance":"%s"}\n' "$mode" > ~/.config/fox/appearance.json
+echo "appearance: $mode (paper wallpapers: light + dark pair installed)"

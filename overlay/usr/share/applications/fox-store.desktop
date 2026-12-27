@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Store
+Comment=Curated apps with upfront permissions
+Exec=/usr/local/bin/fox-store
+Icon=fox-os
+Terminal=true
+Categories=Utility;
+Keywords=fox;fox-store;

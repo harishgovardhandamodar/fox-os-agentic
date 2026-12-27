@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Fox Notes — open the encrypted-by-default notes folder in the text editor.
+mkdir -p "$HOME/Fox/Notes"
+if command -v gnome-text-editor >/dev/null; then exec gnome-text-editor "$HOME/Fox/Notes"
+elif command -v gedit >/dev/null; then exec gedit "$HOME/Fox/Notes"
+elif command -v code >/dev/null; then exec code -w "$HOME/Fox/Notes"
+else exec xdg-open "$HOME/Fox/Notes"; fi

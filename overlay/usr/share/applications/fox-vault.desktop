@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Vault
+Comment=Encrypted folder (LUKS)
+Exec=/usr/local/bin/fox-vault status
+Icon=fox-os
+Terminal=true
+Categories=Utility;
+Keywords=fox;fox-vault;

@@ -1,8 +1,8 @@
 # Fox-Agentic-OS 26.04 — VirtualBox test instructions
 
 Test the simple ISO end to end: boot, install, first-boot preparation,
-post-install tooling, Fox Den, Fox Agent, local models, and the Fox Hyprland
-session.
+post-install tooling, Fox Den, Fox Agent, local models, and the Fox desktop
+(sessions, vault, store, audio, themes).
 
 ## 1. Before you start
 
@@ -82,7 +82,7 @@ A bare `fox-setup` performs the full install:
 
 - apt toolchain: Docker, Node.js/npm, Rust, Go, Python, GitHub CLI, and
   terminal utilities;
-- Fox Hyprland packages and configs;
+- Fox desktop apps, browser sessions, and welcome setup;
 - Fox source preparation under `/opt/fox`;
 - Docker builds and startup for all three stacks;
 - agent CLIs: OpenCode, Claude Code, Gemini CLI, and Codex;
@@ -102,7 +102,7 @@ fox-setup --dry-run                 # show planned actions only
 fox-setup --stack foxdash           # one stack only
 fox-setup --agents                  # agent CLIs only (plus toolchain if needed)
 fox-setup --ollama                  # Ollama only
-fox-setup --hyprland                # Hyprland packages/configs only
+fox-setup --sovereign               # desktop apps/sessions/welcome only
 fox-setup --prepare --offline       # source layout only, no network steps
 ```
 
@@ -197,38 +197,66 @@ fox-agent run --here "List the files in this project and summarise what it is."
 
 Stop the agent with its normal exit command or `Ctrl+C` when finished.
 
-## 8. Test the Fox Hyprland session
+## 8. Test the Fox desktop (themes, sessions, vault, store, audio)
 
-1. Log out of GNOME.
-2. At the login screen, choose **Fox Hyprland**.
-3. After login, confirm:
-   - fox wallpaper is visible;
-   - the floating Waybar pill bar is visible at the top;
-   - workspaces, window title, clock, network, audio, tray, and battery
-     modules behave normally;
-   - notifications render as rounded cards.
+The desktop is GNOME in the Fox paper theme. If the one-time welcome ran,
+it already asked for theme + language; you can redo it anytime with
+`fox-appearance light|dark`.
 
-Key checks:
+Theme and lock checks:
 
-| Keys | Expected behaviour |
-|---|---|
-| `Super+Return` | Kitty terminal opens |
-| `Super+Space` | Fox menu opens |
-| `Super+V` | Clipboard history menu opens |
-| `Super+Shift+S` | Region screenshot saved under `~/Pictures/Screenshots/` |
-| `Print` | Full-screen screenshot saved under `~/Pictures/Screenshots/` |
-| `Super+Q` | Active window closes |
-| `Super+F` | Full-screen toggle |
-| `Super+Shift+F` | Floating toggle |
-| `Super+Shift+Ctrl+A` | Default agent launches |
-| `Super+Ctrl+X` | Agents menu opens |
-| `Super+Ctrl+D` | Fox Den opens |
-| `Super+Shift+L` | Hyprlock lock screen over blurred fox wallpaper |
-| `Super+1` … `Super+9` | Switch workspaces |
-| `Super+Shift+1` … `Super+Shift+9` | Move window to workspace |
+```bash
+fox-appearance light   # cream paper wallpaper + Yaru light
+fox-appearance dark    # evening-brown paper wallpaper + Yaru dark
+```
 
-Also check brightness/media keys if your VM/host exposes them, and confirm
-GNOME still works after logging back into the GNOME session.
+- Confirm the wallpaper switches between the light and dark paper layers,
+  text stays readable in both, and windows follow the scheme.
+- Press `Ctrl+Alt+Del`: the security screen locks the session over the
+  evil-fox lock wallpaper. Unlock with your password. Also confirm idle
+  auto-lock after ~10 minutes if practical.
+
+Browser session checks:
+
+```bash
+fox-sessions list
+fox-sessions launch bank https://example.com
+```
+
+- **General** opens a normal Firefox profile.
+- **Bank** opens the separate hardened profile (check it is a different
+  profile from General: different history/downloads behaviour).
+- **Private** opens a private window that keeps nothing.
+- App-grid launchers **Firefox — General / Bank / Private** do the same.
+
+Vault checks (interactive, needs a terminal):
+
+```bash
+fox-vault init 2
+fox-vault status
+ls ~/Vault
+fox-vault close
+fox-vault open
+fox-vault close
+```
+
+Expected: a LUKS container is created at `~/Vault.img`, mounted at
+`~/Vault` while open, and locked again on close.
+
+Store and audio checks:
+
+```bash
+fox-store list
+fox-audio list
+fox-audio profile headphones   # or: fox-audio profile speaker
+fox-audio volume firefox 50    # while Firefox audio is playing, if practical
+fox-audio eq speaker           # then play audio and confirm it still plays
+fox-audio eq off
+```
+
+Built-in apps: open **Fox Notes** (creates/opens `~/Fox/Notes`), Files,
+Pictures, Music, Clock, Calculator, Resources, and Settings from the app
+grid/dock launchers and confirm each opens.
 
 ## 9. Pass / fail checklist
 
@@ -246,9 +274,11 @@ every Fail:
 - [ ] Local model chat works (`fox-chat --probe`, `fox-chat --once`).
 - [ ] Fox Den modes answer, including Agents Console.
 - [ ] `fox-agent install/default/run` works for at least one harness.
-- [ ] Fox Hyprland session starts from GDM.
-- [ ] Waybar, Fuzzel menu, Kitty, notifications, lock screen all work.
-- [ ] GNOME session still works after returning from Hyprland.
+- [ ] Light and dark paper themes switch cleanly (`fox-appearance`).
+- [ ] Ctrl+Alt+Del locks over the evil-fox lock screen; unlock works.
+- [ ] Browser sessions (General/Bank/Private) launch as separate profiles.
+- [ ] Vault init/open/close works at `~/Vault`.
+- [ ] `fox-store list` shows permissions; `fox-audio list` works.
 
 ## 10. Troubleshooting and log collection
 
@@ -288,17 +318,17 @@ docker compose -f /opt/fox/docker-compose.yml logs --tail=200 foxdash
 docker compose -f /opt/fox/docker-compose.yml logs --tail=200 agent-evals
 ```
 
-### Hyprland session failure
+### Desktop/session failure
 
 ```bash
-tail -200 ~/.local/share/hyprland/hyprland.log
-journalctl -b --no-pager | grep -iE "hyprland|waybar|mako" | tail -100
+journalctl -b --no-pager | grep -iE "gnome-shell|gdm|mutter" | tail -100
+ls ~/.config/fox/; cat ~/.config/fox/appearance.json 2>/dev/null
 ```
 
 ### Reference behaviour
 
-- GNOME remains the default session. **Fox Hyprland** appears in the GDM
-  session list only after the Hyprland post-install step has run.
+- The desktop is GNOME in the Fox paper theme (light/dark pair) — there is
+  no separate alternative session in this build.
 - Bare `fox-setup` installs agent CLIs and Ollama but does not pull a model;
   use `--pull-model <name>` when you want one downloaded.
 - The full post-install needs network access once for apt packages, npm

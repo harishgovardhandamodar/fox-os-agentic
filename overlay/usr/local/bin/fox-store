@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""fox-store — curated app store with upfront permissions (Fox-Agentic-OS).
+
+  fox-store list                  apps + what each one needs
+  fox-store install <id> [--yes]  show permissions, confirm, then install
+Nothing is installed silently: every app prints its network/files/toolkit
+needs and an approximate download size before you confirm.
+"""
+import subprocess, sys
+
+CATALOG = [
+    {"id": "libreoffice", "name": "LibreOffice", "desc": "Office suite (Writer, Calc, Impress…)",
+     "kind": "apt", "pkg": "libreoffice", "perms": ["Network: only for updates", "Files: your documents (normal user access)"], "size": "~700 MB"},
+    {"id": "gimp", "name": "GIMP", "desc": "Image editor",
+     "kind": "apt", "pkg": "gimp", "perms": ["Network: only for updates", "Files: your pictures (normal user access)"], "size": "~400 MB"},
+    {"id": "obs", "name": "OBS Studio", "desc": "Screen recording and streaming",
+     "kind": "apt", "pkg": "obs-studio", "perms": ["Network: streaming services you configure", "Devices: camera/microphone when you use them"], "size": "~350 MB"},
+    {"id": "vlc", "name": "VLC", "desc": "Media player",
+     "kind": "apt", "pkg": "vlc", "perms": ["Network: streams you open", "Files: your media (normal user access)"], "size": "~200 MB"},
+    {"id": "discord", "name": "Discord", "desc": "Chat and voice (official .deb)",
+     "kind": "deb", "url": "https://discord.com/api/downloads/distributions/app/installers/latest?platform=linux&format=deb",
+     "perms": ["Network: Discord services", "Files: app data in your home"], "size": "~200 MB"},
+    {"id": "rustdesk", "name": "RustDesk", "desc": "Remote desktop (official .deb)",
+     "kind": "deb", "url": "https://github.com/rustdesk/rustdesk/releases",
+     "perms": ["Network: remote-desktop relays you configure", "System: creates a background service"], "size": "~100 MB"},
+]
+
+def find(app):
+    return next((a for a in CATALOG if a["id"] == app), None)
+
+def show(a):
+    print(f"\n{a['name']} — {a['desc']}")
+    for p in a["perms"]: print(f"  • {p}")
+    print(f"  • Download: {a['size']} approx.")
+    if a["kind"] == "apt":
+        r = subprocess.run(["apt-cache", "show", a["pkg"]], capture_output=True, text=True)
+        for line in r.stdout.splitlines():
+            if line.startswith("Installed-Size:"):
+                print(f"  • Installed size: {int(line.split(':')[1])*1024//1000000} MB approx."); break
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip()); return 0
+    if sys.argv[1] == "list":
+        for a in CATALOG: print(f"{a['id']:<12} {a['name']:<14} {a['desc']}")
+        print("\nInstall one with: fox-store install <id>")
+        return 0
+    if sys.argv[1] == "install":
+        yes = "--yes" in sys.argv
+        name = next((x for x in sys.argv[2:] if not x.startswith("-")), None)
+        a = find(name or "")
+        if not a:
+            print(f"unknown app {name!r} — see: fox-store list"); return 2
+        show(a)
+        if not yes:
+            if input("Install it? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("cancelled"); return 0
+        if a["kind"] == "apt":
+            r = subprocess.run(["sudo", "apt-get", "install", "-y", a["pkg"]])
+        else:
+            import urllib.request
+            dest = f"/tmp/{a['id']}.deb"
+            print(f"downloading {a['url']}")
+            urllib.request.urlretrieve(a["url"], dest)
+            r = subprocess.run(["sudo", "apt-get", "install", "-y", dest])
+        print("done." if r.returncode == 0 else f"! install failed (rc={r.returncode})")
+        return r.returncode
+    print(f"unknown command {sys.argv[1]!r} (list|install)"); return 2
+
+if __name__ == "__main__":
+    sys.exit(main())

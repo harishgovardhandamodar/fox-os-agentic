@@ -59,22 +59,32 @@ Note on X: public X content is often login-walled. Fox Den tries public
 mirrors/RSS and says plainly when a feed is unavailable — it never invents
 posts.
 
-## Fox Hyprland desktop + `fox-agent` (agentic tools)
+## Fox desktop (sessions · vault · store · audio) + `fox-agent`
 
-`fox-postinstall --hyprland` (included in a bare `fox-setup`) installs a
-Hyprland session themed as Fox: floating rounded Waybar pills, blur/gaps/
-animations, fox-orange accent on dark blue-charcoal, fox wallpaper (also the
-lock screen), Mako notifications, Fuzzel menu (`Super+Space`), Kitty + tmux +
-starship + lazygit + btop (fox theme), Hypridle lock/DPMS. Configs ship in
-`/opt/fox/desktop/` and copy to `~/.config/` on install (existing files are
-kept). Pick **Fox Hyprland** at the login screen; GNOME remains the default.
+The desktop is a warm paper-and-clay Fox theme (layered terracotta
+wallpapers, light/dark pair, IBM Plex Sans, orange accent) with the
+reference system's signature systems, adapted for Ubuntu/GNOME:
+
+    fox-sessions launch bank       # isolated Firefox sessions: general|bank|private
+    fox-vault init                 # LUKS encrypted folder at ~/Vault (open/close/status)
+    fox-store list                 # curated apps with upfront permissions
+    fox-store install libreoffice
+    fox-audio list                 # outputs + per-app volumes; profile speaker|headphones; eq speaker
+    fox-appearance light|dark      # paper light / evening dark theme pair
+    # Ctrl+Alt+Del locks the security screen (fox-lock)
+
+`fox-postinstall --sovereign` (included in a bare `fox-setup`) installs the
+built-in app set (Files, Notes, Pictures, Music, Clock, Calculator,
+Resources, Settings), creates the browser profiles, copies audio EQ configs,
+and arms the one-time welcome (theme + language choice at next login).
+Design attribution: see `NOTICE.md` (Apache-2.0); all branding is Fox.
 
 `fox-agent` is the multi-harness front door (Claude Code, Codex, OpenCode,
 Gemini, Copilot, Qwen, Kilo, Crush, Cursor… plus local Ollama models):
 
     fox-agent list                 installed? default?
     fox-agent install claude codex # + desktop launcher each
-    fox-agent default opencode     # Super+Shift+Ctrl+A in Hyprland launches it
+    fox-agent default opencode     # the default fox-agent run launches
     fox-agent run "Review this project"
     fox-agent usage                # token usage via Fox Services
     fox-agent models               # local/LAN backends + models

@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""fox-audio — sinks, per-app volumes and EQ profiles (PipeWire/WirePlumber).
+
+  fox-audio list                    sinks, sources, playing apps + volumes
+  fox-audio default <pattern>       set default output (name substring)
+  fox-audio volume <app> <0-100>    set volume for apps matching <app>
+  fox-audio profile speaker|headphones
+  fox-audio eq <name>|off           load a bundled EQ filter-chain config
+EQ configs live in /opt/fox/desktop/audio/eq-*.conf (PipeWire filter-chain).
+"""
+import glob, os, re, shutil, subprocess, sys
+from pathlib import Path
+
+def run(args, check=False):
+    try:
+        r = subprocess.run(args, capture_output=True, text=True)
+    except FileNotFoundError:
+        class R: stdout = ""; stderr = f"{args[0]} not found"; returncode = 127
+        r = R()
+    if check and r.returncode != 0: raise SystemExit(f"failed: {' '.join(args)}\n{r.stderr}")
+    return r
+
+def sinks():
+    out = run(["pactl", "list", "short", "sinks"]).stdout
+    return [l.split("\t") for l in out.splitlines() if l.strip()]
+
+def default_sink_name():
+    m = re.search(r"Default Sink: (\S+)", run(["pactl", "info"]).stdout)
+    return m.group(1) if m else ""
+
+def stream_apps():
+    txt = run(["pactl", "list", "sink-inputs"]).stdout
+    apps = []
+    for block in txt.split("Sink Input #"):
+        if not block.strip(): continue
+        sid = block.split()[0]
+        name_m = re.search(r"application\.name = \"([^\"]+)\"", block)
+        vol_m = re.search(r"Front Left:.*?\b(\d+)%", block, re.S)
+        apps.append((sid, name_m.group(1) if name_m else "?", vol_m.group(1) + "%" if vol_m else "?"))
+    return apps
+
+def cmd_list():
+    dn = default_sink_name()
+    print("Outputs:")
+    for parts in sinks():
+        if len(parts) >= 2:
+            mark = "★" if parts[1] == dn else " "
+            print(f"  {mark} [{parts[0]}] {parts[1]}")
+    apps = stream_apps()
+    print("Playing (per-app volumes):")
+    for sid, name, vol in apps: print(f"  [{sid}] {name} — {vol}")
+    if not apps: print("  (nothing playing)")
+    return 0
+
+def cmd_default(pat):
+    for parts in sinks():
+        if len(parts) >= 2 and pat.lower() in parts[1].lower():
+            run(["wpctl", "set-default", parts[0]], check=True)
+            print(f"default output: {parts[1]}"); return 0
+    print(f"no sink matching {pat!r}"); return 1
+
+def cmd_volume(app, pct):
+    pct = max(0, min(150, int(pct)))
+    hit = 0
+    for sid, name, _ in stream_apps():
+        if app.lower() in name.lower():
+            run(["pactl", "set-sink-input-volume", sid, f"{pct}%"], check=True); hit += 1
+            print(f"  {name}: {pct}%")
+    if not hit: print(f"no playing app matching {app!r}")
+    return 0 if hit else 1
+
+def cmd_profile(which):
+    pat = "speaker" if which == "speaker" else "headphone"
+    return cmd_default(pat)
+
+def cmd_eq(name):
+    dest_dir = Path.home() / ".config/pipewire/filter-chain.d"
+    dest = dest_dir / "fox-eq.conf"
+    if name == "off":
+        dest.unlink(missing_ok=True)
+        print("EQ off (removed config)")
+    else:
+        src = Path(f"/opt/fox/desktop/audio/eq-{name}.conf")
+        if not src.exists():
+            avail = [Path(p).stem.removeprefix("eq-") for p in glob.glob("/opt/fox/desktop/audio/eq-*.conf")]
+            print(f"unknown EQ profile {name!r} (available: {', '.join(avail) or 'none'})"); return 2
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src, dest)
+        print(f"EQ profile '{name}' installed → {dest}")
+    run(["systemctl", "--user", "restart", "pipewire", "wireplumber"])
+    print("pipewire restarted (if it was running)")
+    return 0
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip()); return 0
+    cmd = sys.argv[1]
+    if cmd == "list": return cmd_list()
+    if cmd == "default" and len(sys.argv) > 2: return cmd_default(sys.argv[2])
+    if cmd == "volume" and len(sys.argv) > 3: return cmd_volume(sys.argv[2], sys.argv[3])
+    if cmd == "profile" and len(sys.argv) > 2: return cmd_profile(sys.argv[2])
+    if cmd == "eq" and len(sys.argv) > 2: return cmd_eq(sys.argv[2])
+    print("usage: fox-audio list|default <pattern>|volume <app> <0-100>|profile speaker|headphones|eq <name|off>")
+    return 2
+
+if __name__ == "__main__":
+    sys.exit(main())

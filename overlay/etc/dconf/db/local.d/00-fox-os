@@ -1,25 +1,47 @@
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/backgrounds/fox-os-default.jpg'
-picture-uri-dark='file:///usr/share/backgrounds/fox-os-default.jpg'
+picture-uri='file:///usr/share/backgrounds/fox-paper-light.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/fox-paper-dark.jpg'
 picture-options='zoom'
 
 [org/gnome/desktop/screensaver]
-picture-uri='file:///usr/share/backgrounds/fox-os-default.jpg'
-lock-enabled=false
+picture-uri='file:///usr/share/backgrounds/fox-lock.jpg'
+lock-enabled=true
+lock-delay=uint32 0
+
+[org/gnome/desktop/session]
+idle-delay=uint32 600
 
 [org/gnome/desktop/interface]
 gtk-theme='Yaru-dark'
 color-scheme='prefer-dark'
 icon-theme='Yaru'
+font-name='IBM Plex Sans 11'
+document-font-name='IBM Plex Sans 11'
+monospace-font-name='JetBrains Mono 11'
+accent-color='orange'
 cursor-size=24
 
 [org/gnome/shell]
-favorite-apps=['firefox.desktop', 'org.gnome.Ptyxis.desktop', 'fox-den.desktop', 'fox-chat.desktop', 'fox-services.desktop', 'agent-evals.desktop', 'foxdash.desktop', 'org.gnome.Nautilus.desktop']
+favorite-apps=['firefox.desktop', 'org.gnome.Nautilus.desktop', 'fox-notes.desktop', 'fox-den.desktop', 'fox-browser-bank.desktop', 'fox-services.desktop', 'agent-evals.desktop', 'foxdash.desktop', 'fox-setup.desktop', 'org.gnome.Ptyxis.desktop']
+
+[org/gnome/shell/extensions/ubuntu-dock]
+dock-fixed=true
+extend-height=false
+dash-max-icon-size=44
+show-mounts=true
+show-trash=true
+autohide=false
+intellihide=false
 
 [org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/fox-den]
 name='Fox Den'
 command='fox-den'
 binding='<Super><Shift>f'
 
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/fox-lock]
+name='Fox Lock'
+command='fox-lock'
+binding='<Control><Alt>Delete'
+
 [org/gnome/settings-daemon/plugins/media-keys]
-custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/fox-den/']
+custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/fox-den/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/fox-lock/']

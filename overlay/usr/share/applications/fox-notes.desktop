@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Notes
+Comment=Notes (Fox/Notes folder)
+Exec=/usr/local/bin/fox-notes
+Icon=fox-os
+Terminal=false
+Categories=Utility;
+Keywords=fox;fox-notes;

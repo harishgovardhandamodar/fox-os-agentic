@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Fox first-start welcome: pick theme + language once (autostart, self-removing).
+set -u
+CFG="$HOME/.config/fox"
+mkdir -p "$CFG"
+finish(){ touch "$CFG/welcome.done"; rm -f "$HOME/.config/autostart/fox-welcome.desktop"; }
+if ! command -v zenity >/dev/null; then
+  echo "Welcome to Fox-Agentic-OS. Switch anytime: fox-appearance light|dark"
+  finish; exit 0
+fi
+theme=$(zenity --list --radiolist --hide-header --title="Welcome to Fox-Agentic-OS" \
+  --text="Choose your appearance (paper light or night dark):" \
+  --column="Pick" --column="Theme" TRUE "Dark — evening brown" FALSE "Light — cream paper" 2>/dev/null) || theme=""
+case "$theme" in *Light*) fox-appearance light ;; *) fox-appearance dark ;; esac
+lang=$(zenity --list --radiolist --hide-header --title="Welcome to Fox-Agentic-OS" \
+  --text="Choose your language:" \
+  --column="Pick" --column="Language" TRUE "English" FALSE "Polski" 2>/dev/null) || lang=""
+case "$lang" in
+  *Polski*)
+    gsettings set org.gnome.desktop.interface language 'pl_PL.UTF-8' 2>/dev/null || true
+    zenity --info --title="Fox-Agentic-OS" --text="Język ustawiony na polski. If texts stay English, install the pack once: sudo apt install language-pack-pl" 2>/dev/null || true
+    ;;
+  *)
+    gsettings set org.gnome.desktop.interface language 'en_US.UTF-8' 2>/dev/null || true
+    ;;
+esac
+printf '{"theme":"%s","language":"%s"}\n' "${theme:-Dark}" "${lang:-English}" > "$CFG/welcome.json"
+finish
+echo "welcome done (see ~/.config/fox/welcome.json; change anytime with fox-appearance)"

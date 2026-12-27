@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Fox security screen: lock the session (Ctrl+Alt+Del in Fox-Agentic-OS).
+if [ -n "${XDG_SESSION_ID:-}" ] && command -v loginctl >/dev/null; then
+  exec loginctl lock-session "$XDG_SESSION_ID"
+elif command -v dbus-send >/dev/null; then
+  exec dbus-send --session --type=method_call --dest=org.gnome.ScreenSaver /org/gnome/ScreenSaver org.gnome.ScreenSaver.Lock
+else
+  echo "no lock method available in this session" >&2; exit 1
+fi

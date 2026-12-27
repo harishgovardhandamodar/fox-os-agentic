@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Fox browser sessions: General / Bank / Private isolated Firefox profiles.
+
+  fox-sessions create            create the three profiles (Bank is hardened)
+  fox-sessions launch <session> [url]
+  fox-sessions list
+General keeps normal browsing, Bank is a locked-down profile for finances
+(telemetry/Pocket/geolocation off, strict tracking protection, HTTPS-only),
+Private opens a private window on the General profile (nothing is kept).
+"""
+import os, shutil, subprocess, sys
+from pathlib import Path
+
+SESSIONS = {
+    "general": {"profile_name": "fox-general", "label": "General"},
+    "bank": {"profile_name": "fox-bank", "label": "Bank"},
+    "private": {"profile_name": "fox-general", "label": "Private"},
+}
+BANK_USERJS = """// Fox Bank session hardening
+user_pref("datareporting.healthreport.uploadEnabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("toolkit.telemetry.enabled", false);
+user_pref("extensions.pocket.enabled", false);
+user_pref("browser.newtabpage.activity-stream.feeds.topsites", false);
+user_pref("dom.security.https_only_mode", true);
+user_pref("privacy.trackingprotection.enabled", true);
+user_pref("privacy.trackingprotection.socialtracking.enabled", true);
+user_pref("geo.enabled", false);
+user_pref("permissions.default.desktop-notification", 2);
+user_pref("browser.safebrowsing.phishing.enabled", true);
+user_pref("browser.safebrowsing.malware.enabled", true);
+user_pref("dom.disable_open_dedicated_worker", true);
+"""
+
+def profile_dir(session):
+    return Path.home() / ".mozilla/firefox" / f"{session}.fox-{session}"
+
+def firefox_bin():
+    return shutil.which("firefox") or "/usr/bin/firefox"
+
+def create():
+    if not shutil.which("firefox"):
+        print("firefox not found — install it first (apt install firefox)"); return 1
+    for sess in ("general", "bank"):
+        d = profile_dir(sess)
+        if d.exists():
+            print(f"✓ {sess} profile exists: {d}"); continue
+        name = SESSIONS[sess]["profile_name"]
+        r = subprocess.run([firefox_bin(), "--CreateProfile", f"{name}:{d}"])
+        if r.returncode != 0:
+            print(f"! failed to create {sess} profile"); continue
+        print(f"✓ created {sess} profile: {d}")
+        if sess == "bank":
+            (d / "user.js").write_text(BANK_USERJS)
+            print("  bank hardening written to user.js")
+    return 0
+
+def launch(session, url=None):
+    if session not in SESSIONS:
+        print(f"unknown session {session!r} (general|bank|private)"); return 2
+    if not shutil.which("firefox"):
+        print("firefox not found — install it first (apt install firefox)"); return 1
+    args = [firefox_bin()]
+    if session == "private":
+        args += ["--private-window"]
+    else:
+        if not profile_dir(session).exists():
+            print(f"{session} profile missing — creating it first…")
+            create()
+        args += ["-P", SESSIONS[session]["profile_name"]]
+    if url: args.append(url)
+    os.execv(args[0], args)
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip()); return 0
+    cmd = sys.argv[1]
+    if cmd == "create": return create()
+    if cmd == "launch":
+        if len(sys.argv) < 3: print("usage: fox-sessions launch <general|bank|private> [url]"); return 2
+        return launch(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
+    if cmd == "list":
+        for s in SESSIONS: print(f"{s:8s} profile: {profile_dir(s)} exists={profile_dir(s).exists()}")
+        return 0
+    print(f"unknown command {cmd!r}"); return 2
+
+if __name__ == "__main__":
+    sys.exit(main())
